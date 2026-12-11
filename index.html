@@ -33,6 +33,23 @@
   @keyframes rainbow { to { background-position: 200% 0; } }
   @keyframes buffBounce { from { transform: translateY(0) scale(1); } to { transform: translateY(-6px) scale(1.05); } }
   body.on-title #buffBanner, body.tutorial #buffBanner { display: none !important; }
+  /* 変身中だけ画面右に出る、縦の残り時間ゲージ */
+  #buffGauge {
+    display: none; position: fixed; right: 22px; top: 50%; transform: translateY(-50%); z-index: 11;
+    width: 22px; height: 42vh; border-radius: 12px; pointer-events: none;
+    background: rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.8); overflow: hidden;
+  }
+  #buffGaugeFill {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 100%;
+    background: linear-gradient(0deg, #ff5252, #ffb300, #ffee58, #66bb6a, #29b6f6, #7e57c2, #ec407a);
+    background-size: 100% 200%; animation: rainbowV 1.2s linear infinite;
+  }
+  @keyframes rainbowV { to { background-position: 0 200%; } }
+  #buffGauge.low { animation: gaugeBlink .3s steps(2) infinite; } /* 残りわずかで点滅 */
+  @keyframes gaugeBlink { 50% { opacity: .35; } }
+  body.on-title #buffGauge, body.tutorial #buffGauge { display: none !important; }
+  #buffBanner { transition: opacity .25s; }
+  #buffBanner.aiming { opacity: 0; }
   #hud.aiming { opacity: .12; } /* 投げ視点では隕石が見えるように薄くする */
   .item-speed { color: #40c4ff; font-weight: bold; }
   .item-aim { color: #ff4081; font-weight: bold; }
@@ -166,6 +183,7 @@
   <span id="state"></span>
 </div>
 <div id="buffBanner"></div>
+<div id="buffGauge"><div id="buffGaugeFill"></div></div>
 <div id="timer"></div>
 <div id="flash"></div>
 <div id="urge">
@@ -284,7 +302,7 @@ const CONFIG = {
   speedBoost: 1.6,       // モアイ変身中の移動速度の倍率
   moaiDrain: 18,         // モアイ変身中、移動している間に1秒でウズウズゲージが減る量
   moaiHover: 0.5,        // モアイが浮く高さ
-  partyMax: 1,           // モアイ中、後ろに引き連れられる板の数
+  partyMax: 3,           // モアイ中に運べる板の数（全部、後ろに並んでついてくる）
   partyGap: 2.9,        // 後ろについてくる板どうしの間隔（板の長さが2.6なので、それより少し広く）
   machineWatchAfter: 0.6, // ピッチングマシンの板が着地したあと、何秒見届けてから見下ろしに戻るか
   machineDelay: 0.7,    // ピッチングマシン変身中、狙い始めてから自動で発射するまでの秒数
@@ -596,30 +614,84 @@ scene.add(player);
 // --- 変身1：モアイ（移動速度アップ）。仰向けに寝て、鼻と耳からジェット噴射して進む
 const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8a8580, roughness: 0.9 });
 const moai = new THREE.Group();     // 浮く高さ用
+const moaiTurn = new THREE.Group(); // 寝ている間は半回転させて、頭を進む方向に向ける
+const moaiRoll = new THREE.Group(); // 飛んでいる間、進む方向を軸にきりもみ回転する
 const moaiBody = new THREE.Group(); // 仰向けに倒した本体（立てた形で作って、あとで倒す）
-moaiBody.rotation.x = Math.PI / 2;  // 顔が真上、頭のてっぺんが後ろを向く
-moaiBody.position.set(0, 0.4, -0.95); // 寝かせた体の真ん中が主人公の位置に来るように
-moai.add(moaiBody);
+moaiBody.rotation.x = Math.PI / 2;  // 顔が真上
+moaiBody.position.set(0, 0, -0.95); // 寝かせた体の真ん中が主人公の位置に来るように
+moaiRoll.position.y = 0.4;          // 回転の軸は寝かせた体の真ん中の高さ
+moaiTurn.rotation.y = Math.PI;      // 頭のてっぺんが前（進む方向）、足が後ろ
+moaiRoll.add(moaiBody);
+moaiTurn.add(moaiRoll);
+let moaiRollAngle = 0;
+moai.add(moaiTurn);
 const jets = [];
 {
-  const add = (geo, x, y, z) => { const m = new THREE.Mesh(geo, stoneMat); m.position.set(x, y, z); m.castShadow = true; moaiBody.add(m); return m; };
-  add(new THREE.BoxGeometry(0.9, 1.7, 0.8), 0, 0.95, 0);          // 頭（縦長）
-  add(new THREE.BoxGeometry(0.95, 0.18, 0.3), 0, 1.45, -0.35);    // 出っ張ったおでこ
-  add(new THREE.BoxGeometry(0.22, 0.6, 0.3), 0, 1.05, -0.48);     // 長い鼻
-  add(new THREE.BoxGeometry(0.5, 0.1, 0.15), 0, 0.6, -0.42);      // 口（への字）
-  add(new THREE.BoxGeometry(0.25, 0.8, 0.3), -0.55, 1.0, 0);      // 耳
-  add(new THREE.BoxGeometry(0.25, 0.8, 0.3), 0.55, 1.0, 0);
+  // 立てた形で作る（顔は -z 向き）。胴体の上に、縦長の大きな頭が乗ったモアイ像
+  const shadowMat = new THREE.MeshStandardMaterial({ color: 0x4a4744, roughness: 1 }); // 彫りの深い所（目のくぼみ・口）
+  const hatMat = new THREE.MeshStandardMaterial({ color: 0x9c4a36, roughness: 0.95 });  // 頭に乗せた赤い石（プカオ）
+  const add = (geo, x, y, z, mat = stoneMat) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; moaiBody.add(m); return m; };
+  add(new THREE.BoxGeometry(1.05, 0.72, 0.72), 0, 0.36, 0.02);           // 胴体（肩幅広め）
+  add(new THREE.BoxGeometry(0.82, 1.3, 0.7), 0, 1.35, 0);                // 縦長の頭
+  add(new THREE.BoxGeometry(0.88, 0.17, 0.24), 0, 1.66, -0.38);          // 張り出した眉（おでこ）
+  for (const x of [-0.2, 0.2]) add(new THREE.BoxGeometry(0.24, 0.13, 0.04), x, 1.5, -0.36, shadowMat); // 眉の下の深いくぼみ（目）
+  const noseGeo = new THREE.CylinderGeometry(0.07, 0.17, 0.58, 4);       // 下に向かって広がる長い鼻
+  noseGeo.rotateY(Math.PI / 4);
+  add(noseGeo, 0, 1.24, -0.42);
+  add(new THREE.BoxGeometry(0.38, 0.11, 0.2), 0, 0.97, -0.43);           // 横に広い小鼻
+  add(new THREE.BoxGeometry(0.5, 0.07, 0.12), 0, 0.86, -0.4);            // 上唇（ぎゅっと結んだ口）
+  add(new THREE.BoxGeometry(0.44, 0.03, 0.06), 0, 0.82, -0.44, shadowMat); // 口の線
+  add(new THREE.BoxGeometry(0.42, 0.08, 0.12), 0, 0.77, -0.4);           // 下唇
+  add(new THREE.BoxGeometry(0.62, 0.17, 0.22), 0, 0.64, -0.36);          // 突き出たあご
+  for (const x of [-0.47, 0.47]) {
+    add(new THREE.BoxGeometry(0.11, 0.78, 0.22), x, 1.32, 0.02);         // 長い耳
+    add(new THREE.BoxGeometry(0.13, 0.14, 0.16), x, 0.93, 0.02);         // 垂れた耳たぶ
+    add(new THREE.BoxGeometry(0.1, 0.62, 0.12), x * 1.08, 0.38, -0.22);  // 腕（体の横に沿わせる）
+  }
+  add(new THREE.BoxGeometry(0.6, 0.08, 0.07), 0, 0.12, -0.38);           // お腹の前で合わせた長い指
+  add(new THREE.CylinderGeometry(0.4, 0.44, 0.3, 14), 0, 2.15, 0.04, hatMat); // 赤い石の帽子（プカオ）
 }
-// ジェットの炎：鼻の穴と両耳から噴く。立てた形で「上向き」に作ると、寝かせた時に後ろへ噴く
-const jetMat = new THREE.MeshBasicMaterial({ color: 0xffa726, transparent: true, opacity: 0.9 });
-const jetGeo = new THREE.ConeGeometry(0.16, 1, 10);
-jetGeo.translate(0, 0.5, 0); // 根元を原点に（そこから伸び縮みする）
-for (const [x, y, z, size] of [[0, 1.35, -0.55, 1.3], [-0.55, 1.4, 0, 1], [0.55, 1.4, 0, 1]]) { // 鼻・左耳・右耳
-  const j = new THREE.Mesh(jetGeo, jetMat);
+// ジェットの噴き出し口：鼻の穴と両耳たぶの下。立てた形で「下向き（足の方）」に噴く
+// 寝ると頭が前なので、足の方＝後ろへ「ポポポポ」と小さな火の玉を連射する
+for (const [x, y, z] of [[0, 0.9, -0.48], [-0.47, 0.84, 0.02], [0.47, 0.84, 0.02]]) { // 鼻の穴・左耳・右耳
+  const j = new THREE.Object3D();
   j.position.set(x, y, z);
-  j.userData.size = size;
+  j.userData.cool = Math.random() * 0.05;
   moaiBody.add(j);
   jets.push(j);
+}
+// 小さな火の玉（使い回す）
+const puffGeo = new THREE.SphereGeometry(0.13, 8, 6);
+const puffs = [];
+const _jetPos = new THREE.Vector3(), _jetDir = new THREE.Vector3(), _jetQ = new THREE.Quaternion();
+function emitPuff(j) {
+  let p = puffs.find(q => !q.mesh.visible);
+  if (!p) {
+    p = { mesh: new THREE.Mesh(puffGeo, new THREE.MeshBasicMaterial({ color: 0xffee58, transparent: true, depthWrite: false })), vel: new THREE.Vector3(), life: 0 };
+    scene.add(p.mesh);
+    puffs.push(p);
+  }
+  j.getWorldPosition(_jetPos);
+  j.getWorldQuaternion(_jetQ);
+  _jetDir.set(0, -1, 0).applyQuaternion(_jetQ); // 足の方向
+  p.mesh.position.copy(_jetPos);
+  p.vel.copy(_jetDir).multiplyScalar(5 + Math.random() * 2);
+  p.vel.x += (Math.random() - 0.5) * 0.8; p.vel.y += Math.random() * 0.6; p.vel.z += (Math.random() - 0.5) * 0.8;
+  p.life = 0;
+  p.mesh.visible = true;
+}
+function updatePuffs(dt) {
+  const LIFE = 0.28;
+  for (const p of puffs) {
+    if (!p.mesh.visible) continue;
+    p.life += dt;
+    const k = p.life / LIFE;
+    if (k >= 1) { p.mesh.visible = false; continue; }
+    p.mesh.position.addScaledVector(p.vel, dt);
+    p.mesh.scale.setScalar(k < 0.25 ? 0.5 + k * 4 : 1.5 - k); // ポッと膨らんで、しぼんで消える
+    p.mesh.material.color.setHSL(0.15 - k * 0.15, 1, 0.6 - k * 0.15); // 黄 → 橙 → 赤
+    p.mesh.material.opacity = 1 - k * 0.7;
+  }
 }
 moai.visible = false;
 player.add(moai);
@@ -666,15 +738,29 @@ function updateForm(dt) {
     // 投げるときだけ、なぜか立ち上がってハンマー投げする（0 = 仰向け、1 = 立っている）
     moaiStand += ((aiming ? 1 : 0) - moaiStand) * (1 - Math.exp(-12 * dt));
     const lie = 1 - moaiStand;
-    moaiBody.rotation.x = Math.PI / 2 * lie;
-    moaiBody.position.set(0, 0.4 * lie, -0.95 * lie);
+    // 立っている時は、上にあるカメラを見上げるように少しのけぞる（ガン見）
+    const camDy = camera.position.y - (player.position.y + 1.4);
+    const camDh = Math.hypot(camera.position.x - player.position.x, camera.position.z - player.position.z);
+    const lookUp = Math.min(0.55, Math.max(0, Math.atan2(camDy, camDh)));
+    moaiBody.rotation.x = Math.PI / 2 * lie + lookUp * moaiStand;
+    moaiBody.position.set(0, 0, -0.95 * lie);
+    moaiRoll.position.y = 0.4 * lie;
+    moaiTurn.rotation.y = Math.PI * lie; // 寝ている時だけ頭を前に（立つと正面を向く）
+    // きりもみ回転：進んでいる時は速く、止まっている時はゆっくり。立つ時は回転をほどく
+    if (moaiStand < 0.05) moaiRollAngle = (moaiRollAngle + dt * (moaiMoving ? 9 : 2)) % (Math.PI * 2);
+    moaiRoll.rotation.z = moaiRollAngle * lie;
     moai.position.y = (CONFIG.moaiHover + Math.sin(performance.now() / 150) * 0.08) * lie; // 立つと着地
-    for (const j of jets) { // 炎がゆらめく。進んでいる時は長く
-      const s = j.userData.size;
-      j.scale.set(s, s * ((moaiMoving ? 1.3 : 0.4) + Math.random() * 0.4), s);
-      j.visible = moaiStand < 0.5; // 立っている間は噴射しない
+    if (moaiStand < 0.5) { // 立っている間は噴射しない
+      for (const j of jets) { // ポポポポ…と火の玉を連射。進んでいる時は速く
+        j.userData.cool -= dt;
+        if (j.userData.cool <= 0) {
+          emitPuff(j);
+          j.userData.cool = moaiMoving ? 0.035 : 0.11;
+        }
+      }
     }
   }
+  updatePuffs(dt);
   if (isMachine) for (const w of machineWheels) w.rotation.y += dt * (aiming ? 40 : 4);
 }
 let watchRoll = null;   // ピッチングマシンで発射した板。着地するまでカメラで見届ける
@@ -775,8 +861,10 @@ function updateParty() {
     if (trail.length > 600) trail.shift();
   }
   // 1枚目は主人公の少し後ろ、2枚目はさらにその後ろ…
+  // モアイ中は、持っている板も頭に乗せずに列の先頭に並ぶ（投げる時だけ手元に来る）
+  const line = buffs.speed > 0 && held && !aiming ? [held, ...party] : party;
   const gap = Math.round(CONFIG.partyGap / TRAIL_STEP);
-  party.forEach((r, i) => {
+  line.forEach((r, i) => {
     const idx = Math.max(0, trail.length - 1 - gap * (i + 1));
     const p = trail[idx];
     const ahead = trail[Math.min(trail.length - 1, idx + 2)];
@@ -931,7 +1019,12 @@ function smallImpact(s) {
     }
   }
   const toPlayer = player.position.clone().sub(s.target).setY(0);
-  if (!ragdoll && toPlayer.length() < CONFIG.smallHitRadius) {
+  const transformed = buffs.speed > 0 || buffs.aim > 0;
+  if (transformed && toPlayer.length() < CONFIG.smallHitRadius) {
+    // 変身中は無敵：当たっても砕けるだけ（アイテムなどのご褒美は出ない）
+    spawnDebris(s.target, 0xff7043, 14, 7);
+    s.vanish = true;
+  } else if (!ragdoll && toPlayer.length() < CONFIG.smallHitRadius) {
     if (toPlayer.lengthSq() < 0.0001) toPlayer.set(0, 0, 1);
     launchPlayer(toPlayer.normalize(), CONFIG.stunPower, 7, CONFIG.stunTime);
   }
@@ -1022,6 +1115,7 @@ function updateSmalls(dt, progress) {
     }
     if (t >= 1) {
       smallImpact(s);
+      if (s.vanish) { removeSmall(i); continue; } // 変身中のキャラに当たった分は砕けて消える
       // すぐ消さずに、地面に少し残す
       s.landed = true;
       s.linger = tutorial ? 1.2 : CONFIG.smallLinger; // チュートリアルでは空中パリィを練習してほしいので早めに消す
@@ -1063,6 +1157,8 @@ function updateItems(dt) {
       if (!tutorial) { // チュートリアル中は取っても変身しない
         buffs.speed = buffs.aim = 0;
         buffs[it.kind] = CONFIG.itemTime;
+        urge = 0;            // 変身するとウズウズはリセット（変身中は溜まらない）
+        urgeLocked = false;
       }
       spawnRing(it.mesh.position, ITEM_COLORS[it.kind], 2);
       scene.remove(it.mesh); items.splice(i, 1);
@@ -1652,6 +1748,7 @@ function shatter(target) {
 }
 
 function startEnding() {
+  for (const id of ['buffGauge', 'buffBanner']) document.getElementById(id).style.display = 'none'; // 変身の表示は消す
   stopAiming();
   calming = false;
   shout.visible = false;
@@ -1808,6 +1905,7 @@ function updateEnding(dt) {
 //   4. クリア画面（成績とスタッフロール）
 // =====================================================
 function startClear() {
+  for (const id of ['buffGauge', 'buffBanner']) document.getElementById(id).style.display = 'none'; // 変身の表示は消す
   cleared = true;
   stopAiming();
   calming = false;
@@ -2016,7 +2114,7 @@ function showClearScreen() {
     `<span>パリィ</span><b>${stats.parry} 回</b>` +
     `<span>我慢できずに壊した板</span><b>${stats.broken} 枚</b>`;
   document.getElementById('clear').style.display = 'flex';
-  for (const id of ['hud', 'urge', 'timer']) document.getElementById(id).style.display = 'none'; // ゲーム中の表示は隠す
+  for (const id of ['hud', 'urge', 'timer', 'buffGauge', 'buffBanner']) document.getElementById(id).style.display = 'none'; // ゲーム中の表示は隠す
   if (BGM_FILES.clear) playBgm('clear').catch(err => console.warn('クリアの曲を読み込めませんでした', err));
 }
 function goTitle() { location.reload(); } // 読み込み直すとタイトル画面から
@@ -2047,7 +2145,9 @@ function update(dt) {
   buffs.aim = Math.max(0, buffs.aim - buffDt);
 
   // --- 赤い線を越えて予定地に近づきすぎたら吹っ飛ぶ（手前 = +z へ）
-  if (!ragdoll && player.position.z < BLAST_LINE_Z) {
+  if (!ragdoll && player.position.z < BLAST_LINE_Z && buffs.speed > 0) {
+    player.position.z = BLAST_LINE_Z; // モアイは重いので吹っ飛ばない。線の手前でピタッと止まるだけ
+  } else if (!ragdoll && player.position.z < BLAST_LINE_Z) {
     const dir = new THREE.Vector3((Math.random() - 0.5) * 0.3, 0, 1);
     launchPlayer(dir, CONFIG.blastPower, CONFIG.blastUp, CONFIG.getUpTime);
   }
@@ -2084,7 +2184,14 @@ function update(dt) {
       breathless = CONFIG.shoutCooldown;
       needRelease = true;
     }
-  } else if (!urgeLocked && !tutorial) urge = Math.min(100, urge + CONFIG.urgeRate * dt); // チュートリアル中は溜まらない
+  } else if (!urgeLocked && !tutorial && !(buffs.speed > 0 || buffs.aim > 0)) urge = Math.min(100, urge + CONFIG.urgeRate * dt); // チュートリアル中・変身中は溜まらない
+  // 変身中はウズウズゲージを隠して、代わりに右の縦ゲージで変身の残り時間を見せる
+  const buffLeft = Math.max(buffs.speed, buffs.aim);
+  document.getElementById('urge').style.visibility = buffLeft > 0 ? 'hidden' : '';
+  const bg = document.getElementById('buffGauge');
+  bg.style.display = buffLeft > 0 ? 'block' : 'none';
+  bg.classList.toggle('low', buffLeft > 0 && buffLeft < 2.5);
+  document.getElementById('buffGaugeFill').style.height = (buffLeft / CONFIG.itemTime * 100) + '%';
   if (urge >= 100) urgeLocked = true; // 満タン → ロック（落ち着けない・減らない）
   if (urgeLocked && held) {
     // 我慢の限界：次に持った板を壊しちゃう。壊したらスッキリしてロック解除
@@ -2130,7 +2237,10 @@ function update(dt) {
     aimTime += dt;
     spinSpeed = Math.min(CONFIG.spinMax, CONFIG.spinStart + CONFIG.spinAccel * aimTime);
     spinAngle += spinSpeed * dt;
-    player.rotation.y = spinAngle;
+    // モアイは回らずに、なぜかカメラの方をじっと見て棒立ち。板だけが周りをぐるぐる回る
+    player.rotation.y = buffs.speed > 0
+      ? Math.atan2(-(camera.position.x - player.position.x), -(camera.position.z - player.position.z))
+      : spinAngle;
 
     {
       // 通常：レティクルが自動で奥⇔手前を往復し続ける。いいところで離して投げる
@@ -2161,11 +2271,7 @@ function update(dt) {
       const speed = CONFIG.moveSpeed * (buffs.speed > 0 ? CONFIG.speedBoost : 1);
       player.position.addScaledVector(move, speed * dt);
       player.rotation.y = Math.atan2(-move.x, -move.z);
-      // モアイ中：ジェットで進んでいる間はウズウズゲージが減る（満タンのロック中は減らない）
-      if (buffs.speed > 0) {
-        moaiMoving = true;
-        if (!urgeLocked) urge = Math.max(0, urge - (CONFIG.moaiDrain + CONFIG.urgeRate) * dt); // 増える分も打ち消す
-      }
+      if (buffs.speed > 0) moaiMoving = true; // モアイ中：ジェットで進んでいる（炎が速くなる）
     }
   }
   updateForm(dt);
@@ -2186,7 +2292,7 @@ function update(dt) {
     if (r.cooldown > 0) r.cooldown -= dt;
 
     // 板を拾う。モアイ中は、もう持っていても拾えて、後ろの列に並ぶ
-    if (r.state === 'ground' && (!held || (buffs.speed > 0 && party.length < CONFIG.partyMax)) && !ragdoll && !calming && r.cooldown <= 0) {
+    if (r.state === 'ground' && (!held || (buffs.speed > 0 && party.length < CONFIG.partyMax - 1)) && !ragdoll && !calming && r.cooldown <= 0) {
       const dx = r.mesh.position.x - player.position.x;
       const dz = r.mesh.position.z - player.position.z;
       if (Math.hypot(dx, dz) < CONFIG.grabDistance) {
@@ -2211,6 +2317,8 @@ function update(dt) {
           player.position.z - Math.cos(spinAngle) * R
         );
         r.mesh.rotation.set(0, spinAngle, 0.3); // 遠心力でちょっと傾く
+      } else if (buffs.speed > 0) {
+        // モアイ中：頭には乗せず、後ろについてくる（動かすのは updateParty）
       } else {
         // 頭の上に持ち上げる
         r.mesh.position.set(player.position.x, 2.2, player.position.z);
@@ -2348,6 +2456,7 @@ function update(dt) {
 
   // --- 画面の文字
   document.getElementById('hud').classList.toggle('aiming', aiming || finalCam || watching);
+  document.getElementById('buffBanner').classList.toggle('aiming', aiming || finalCam || watching); // 投げ視点ではモアイの顔が隠れないように消す
   // 変身中だけ、画面下に虹色でおめでたく表示（変わった時だけ書き換えて、アニメを止めない）
   const bannerText = buffs.speed > 0 ? 'スピードアップ！！' : buffs.aim > 0 ? 'オートエイム！！' : '';
   const banner = document.getElementById('buffBanner');
