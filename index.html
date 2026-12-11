@@ -7,11 +7,32 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: sans-serif; }
   #hud {
-    position: fixed; left: 12px; top: 10px; color: #fff; font-size: 14px; line-height: 1.6;
-    background: rgba(0,0,0,.45); padding: 8px 12px; border-radius: 6px; pointer-events: none;
+    position: fixed; left: 12px; top: 10px; color: #fff; font-size: 15px; line-height: 1.7;
+    background: rgba(0,0,0,.35); padding: 6px 14px; border-radius: 6px; pointer-events: none;
     transition: opacity .25s;
   }
-  #hud b { color: #ffd54a; }
+  #hud b { color: #ffd54a; display: inline-block; min-width: 4em; }
+  #help { margin: 0; padding: 0; list-style: none; }
+  #help li::before { content: '・'; }
+  #state { display: none; } /* 状態の文字は出さない（操作方法だけ） */
+  /* 変身中だけ画面下に出る、虹色のおめでたい文字 */
+  #buffBanner {
+    display: none; position: fixed; left: 0; right: 0; bottom: 70px; z-index: 11;
+    text-align: center; pointer-events: none;
+    font: 900 44px sans-serif; letter-spacing: .06em;
+  }
+  #buffBanner span {
+    display: inline-block;
+    background: linear-gradient(90deg, #ff5252, #ffb300, #ffee58, #66bb6a, #29b6f6, #7e57c2, #ec407a, #ff5252);
+    background-size: 200% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-text-stroke: 1.5px rgba(255,255,255,.85);
+    filter: drop-shadow(0 4px 0 rgba(0,0,0,.45));
+    animation: rainbow 1.2s linear infinite, buffBounce .6s ease-in-out infinite alternate;
+  }
+  @keyframes rainbow { to { background-position: 200% 0; } }
+  @keyframes buffBounce { from { transform: translateY(0) scale(1); } to { transform: translateY(-6px) scale(1.05); } }
+  body.on-title #buffBanner, body.tutorial #buffBanner { display: none !important; }
   #hud.aiming { opacity: .12; } /* 投げ視点では隕石が見えるように薄くする */
   .item-speed { color: #40c4ff; font-weight: bold; }
   .item-aim { color: #ff4081; font-weight: bold; }
@@ -137,18 +158,14 @@
 </head>
 <body class="on-title">
 <div id="hud">
-  <div id="help">
-  <b>移動</b>：WASD / 矢印キー<br>
-  <b>掴む</b>：スタッフロールに近づくと自動<br>
-  <b>積む</b>：黄色い予定地に投げ込むと壁にはまる（赤い線より奥に行くと吹っ飛ぶ）<br>
-  <b>投げる</b>：スペース長押しでハンマー投げ。回るほどレティクルが速くなる。いい所で離す<br>
-  <b>落ち着く</b>：C 長押し　立ち止まって叫ぶ（ゲージを使い切るまで）<br>
-  <b>パリィ</b>：叫びのふきだしを落ちてくる小隕石に当てると割れる<br>
-  <b>限界</b>：ゲージが満タンになると、次に持った板を壊すまで叫べない<br>
-  <b>アイテム</b>：<span class="item-speed">◆青＝モアイに変身（速い・動くとゲージが減る）</span>　<span class="item-aim">◆ピンク＝ピッチングマシンに変身（板を持つと自動で発射・発射でゲージ0）</span><br>
-  </div>
-  <span id="state"></span> <small style="opacity:.6">（H：操作説明）</small>
+  <ul id="help">
+    <li><b>移動</b>　WASD / 矢印キー</li>
+    <li><b>投げる</b>　スペース長押し → 離す</li>
+    <li><b>叫ぶ</b>　C 長押し</li>
+  </ul>
+  <span id="state"></span>
 </div>
+<div id="buffBanner"></div>
 <div id="timer"></div>
 <div id="flash"></div>
 <div id="urge">
@@ -254,10 +271,14 @@ const CONFIG = {
   shoutY: 3.4,           // 叫びのふきだしの高さ
   shoutHitW: 1.9,        // ふきだしの当たり判定（横の広さ）
   shoutHitH: 1.4,        // ふきだしの当たり判定（縦の広さ）
-  boardRespawn: 2.5,     // 壊した板が別の場所に戻ってくるまでの秒数
+  boardRespawn: 1.6,     // 壊した板が別の場所に戻ってくるまでの秒数
 
   // --- 強化アイテム
-  itemChance: 0.6,       // 小隕石を割ったときアイテムが出る確率
+  itemChanceAir: 0.85,   // 落ちてくる小隕石を空中で割ったときアイテムが出る確率（スタイリッシュなご褒美）
+  itemChanceGround: 0.6, // 着弾して転がっている小隕石を割ったときの確率
+  smallLinger: 4,        // 小隕石が着弾後に地面に残る秒数（最後の1秒は点滅）
+  shoutFanR: 3.2,        // 叫びの扇形（キャラ前方）の半径。着弾した小隕石はここに入ると割れる
+  shoutFanAngle: 55,     // 扇形の片側の角度（度）。55 なら前方 110 度
   itemTime: 10,          // アイテムの効果時間（秒）
   itemLife: 8,           // 床のアイテムが消えるまでの秒数
   speedBoost: 1.6,       // モアイ変身中の移動速度の倍率
@@ -300,7 +321,7 @@ const CREDITS = [
 //   volume ：その曲の音量（0〜1）
 //   loopEnd：ここ（秒）まで来たら頭に戻る。曲の後ろに無音がある時に指定する。省略すると曲の最後まで流す
 const BGM_FILES = {
-  title: { url: 'audio/title.flac', volume: 0.16, loopEnd: 36.0 }, // 後ろ約19秒が無音なので 36 秒（16小節）でループ
+  title: { url: 'audio/title.flac', volume: 0.13, loopEnd: 36.0 }, // 後ろ約19秒が無音なので 36 秒（16小節）でループ
   stage: { url: 'audio/stage.flac', volume: 0.12 },                // ゲーム中（170BPM・24小節のループ音源。最後まで流して頭に戻る）
   // clear: { url: 'audio/clear.flac', volume: 0.15 },             // クリア画面の曲（作ったらこの行の // を消す）
 };
@@ -719,6 +740,9 @@ function spawnRoll(text, pos) {
   });
 }
 CREDITS.forEach(t => spawnRoll(t, randomFieldPos(2)));
+// 予備の板（壁が埋まってきても床に板が残るように）。クリア時のスタッフロールには出ない
+const EXTRA_BOARDS = ['ディレクター  あなた', 'レベルデザイン  あなた', 'UI  あなた', '宣伝  あなた'];
+EXTRA_BOARDS.forEach(t => spawnRoll(t, randomFieldPos(2)));
 
 // 床に落ちた板が赤い線より奥だと拾えなくなるので、線の手前まで押し戻す
 function pushBackFromLine(r) {
@@ -914,23 +938,50 @@ function smallImpact(s) {
 }
 
 // パリィ成功：小隕石が割れて、確率でアイテム
-function parrySmall(i) {
+// inAir：落ちてくる途中で割った（スタイリッシュ）ならアイテムが出やすい
+function parrySmall(i, inAir = true) {
   stats.parry++;
   const s = smalls[i];
   const pos = s.mesh.position.clone();
   spawnDebris(pos, 0xff7043, 20, 9);
-  spawnRing(pos, 0xffd54a, 3);
+  spawnRing(pos, 0xffd54a, inAir ? 4 : 2.5);
   hitstop = CONFIG.hitstop;
   shake = Math.max(shake, 0.2);
   if (tutorial) {
     // チュートリアル：「中から良いもの」が2つとも出る（取っても何も起きない見本）
     spawnItem(pos, 'speed');
     spawnItem(pos, 'aim');
-  } else if (Math.random() < CONFIG.itemChance) {
+  } else if (Math.random() < (inAir ? CONFIG.itemChanceAir : CONFIG.itemChanceGround)) {
     spawnItem(pos, Math.random() < 0.5 ? 'speed' : 'aim');
   }
   removeSmall(i);
 }
+
+// 叫びの扇形（キャラの前方）に入っているか
+function inShoutFan(p) {
+  const dx = p.x - player.position.x, dz = p.z - player.position.z;
+  const d = Math.hypot(dx, dz);
+  if (d > CONFIG.shoutFanR) return false;
+  if (d < 0.8) return true; // 足元はどっち向きでも当たる
+  const cos = (dx * facing.x + dz * facing.z) / (d * Math.hypot(facing.x, facing.z));
+  return cos >= Math.cos(THREE.MathUtils.degToRad(CONFIG.shoutFanAngle));
+}
+// 叫んでいる間、足元に扇形をうっすら出す（どこまで届くか分かるように）
+const shoutFan = new THREE.Group();
+{
+  const half = THREE.MathUtils.degToRad(CONFIG.shoutFanAngle);
+  const fanMesh = new THREE.Mesh(
+    new THREE.CircleGeometry(CONFIG.shoutFanR, 32, Math.PI / 2 - half, half * 2),
+    new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })
+  );
+  fanMesh.rotation.x = -Math.PI / 2; // 寝かせる（扇の真ん中がキャラの前＝ -z）
+  fanMesh.position.y = 0.04;
+  shoutFan.add(fanMesh);
+  shoutFan.visible = false;
+  scene.add(shoutFan);
+}
+// 落ちてくる途中の小隕石だけ（着弾して地面に残っているものは除く）
+const fallingSmalls = () => smalls.filter(s => !s.landed);
 
 function updateSmalls(dt, progress) {
   // 時間が経つほど、たくさん降ってくる
@@ -941,6 +992,14 @@ function updateSmalls(dt, progress) {
   }
   for (let i = smalls.length - 1; i >= 0; i--) {
     const s = smalls[i];
+    if (s.landed) {
+      // 着弾後：地面に少し残る。叫びの扇形に入ったら割れる
+      s.linger -= dt;
+      s.mesh.visible = s.linger > 1 || Math.floor(s.linger * 8) % 2 === 0; // 消える前に点滅
+      if (calming && inShoutFan(s.mesh.position)) { parrySmall(i, false); continue; }
+      if (s.linger <= 0) removeSmall(i);
+      continue;
+    }
     s.t += dt / (s.fall ?? CONFIG.smallFallTime); // fall があればその秒数で落ちる（チュートリアル用）
     const t = Math.min(s.t, 1);
     s.mesh.position.lerpVectors(s.start, s.target, t); // 一定の速さでゆっくり落ちる
@@ -963,7 +1022,11 @@ function updateSmalls(dt, progress) {
     }
     if (t >= 1) {
       smallImpact(s);
-      removeSmall(i);
+      // すぐ消さずに、地面に少し残す
+      s.landed = true;
+      s.linger = tutorial ? 1.2 : CONFIG.smallLinger; // チュートリアルでは空中パリィを練習してほしいので早めに消す
+      s.shadow.visible = false;
+      s.mesh.position.set(s.target.x, 0.5, s.target.z);
     }
   }
 }
@@ -1164,12 +1227,14 @@ function openTitle() {
   playBgm('title').catch(err => console.warn('タイトル曲を読み込めませんでした', err));
 }
 
-function startGame() {
+function startGame(keepTitleBgm = false) {
   titleStep = 'done';
   document.getElementById('title').style.display = 'none';
   document.body.classList.remove('on-title');
-  fadeOutBgm(CONFIG.bgmFadeOut);            // タイトル曲を消して
-  startStageBgm(CONFIG.bgmFadeOut);         // 消え終わったらゲーム中の曲
+  if (!keepTitleBgm) {                      // チュートリアルはタイトル曲をそのまま流し続ける
+    fadeOutBgm(CONFIG.bgmFadeOut);          // タイトル曲を消して
+    startStageBgm(CONFIG.bgmFadeOut);       // 消え終わったらゲーム中の曲
+  }
   keys.clear(); // タイトルで押したキーがゲームに残らないように
   started = true;
 }
@@ -1177,7 +1242,7 @@ function startGame() {
 document.getElementById('title').addEventListener('click', e => {
   if (titleStep === 'splash') openTitle();
   else if (titleStep === 'title' && e.target.id === 'startBtn') startGame();
-  else if (titleStep === 'title' && e.target.id === 'tutBtn') { startGame(); startTutorial(); }
+  else if (titleStep === 'title' && e.target.id === 'tutBtn') { startGame(true); startTutorial(); }
 });
 
 // =====================================================
@@ -1359,7 +1424,8 @@ function updateTutorial(dt) {
   tu.zoom += (zoomWant - tu.zoom) * (1 - Math.exp(-2.5 * dt));
   // 「あれを見てくれ」：カメラを切り替えて、空の小隕石を見上げる
   tu.look += ((tu.step === 'look' ? 1 : 0) - tu.look) * (1 - Math.exp(-5 * dt));
-  if (smalls.length) tu.lookTarget.copy(smalls[0].mesh.position);
+  const falling = fallingSmalls();
+  if (falling.length) tu.lookTarget.copy(falling[0].mesh.position);
   // 悩んでいる間はもじもじ揺れる
   // 満タンの時はもっと激しく揺れる
   const squirm = tu.step === 'full' || tu.step === 'pick' ? 2 : tu.step === 'calm' && !calming ? 1 : 0;
@@ -1407,7 +1473,7 @@ function updateTutorial(dt) {
       if (tu.t > 4.2) setTutStep('look');
       break;
     case 'look':
-      if (!smalls.length) setTutStep('ouch'); // 見とれているうちに当たる
+      if (!fallingSmalls().length) setTutStep('ouch'); // 見とれているうちに当たる
       break;
     case 'ouch':
       if (!ragdoll && tu.t > 1) setTutStep('parry'); // 起き上がったら、パリィの練習
@@ -1415,7 +1481,7 @@ function updateTutorial(dt) {
     case 'parry':
     case 'retry':
       if (stats.parry > tu.parry) { setTutStep('treasure'); break; }
-      if (!smalls.length && tu.t > 0.5) setTutStep('retry'); // 当たっちゃった → もう1回
+      if (!fallingSmalls().length && tu.t > 0.5) setTutStep('retry'); // 当たっちゃった → もう1回
       break;
     case 'treasure':
       if (tu.t > 3.5) setTutStep('rest');
@@ -2002,6 +2068,10 @@ function update(dt) {
   body.position.x = calming ? (Math.random() - 0.5) * 0.12 : 0;
   shout.visible = calming;
   shout.position.set(player.position.x, CONFIG.shoutY, player.position.z);
+  // 足元の扇形（キャラの向きに合わせる）
+  shoutFan.visible = calming;
+  shoutFan.position.set(player.position.x, 0, player.position.z);
+  shoutFan.rotation.y = Math.atan2(-facing.x, -facing.z);
 
   // --- ウズウズゲージ
   if (calming) {
@@ -2278,6 +2348,14 @@ function update(dt) {
 
   // --- 画面の文字
   document.getElementById('hud').classList.toggle('aiming', aiming || finalCam || watching);
+  // 変身中だけ、画面下に虹色でおめでたく表示（変わった時だけ書き換えて、アニメを止めない）
+  const bannerText = buffs.speed > 0 ? 'スピードアップ！！' : buffs.aim > 0 ? 'オートエイム！！' : '';
+  const banner = document.getElementById('buffBanner');
+  if (banner.dataset.text !== bannerText) {
+    banner.dataset.text = bannerText;
+    banner.innerHTML = bannerText ? `<span>${bannerText}</span>` : '';
+    banner.style.display = bannerText ? 'block' : 'none';
+  }
   const buffText =
     (buffs.speed > 0 ? `　<span class="item-speed">モアイ変身 ${Math.ceil(buffs.speed)}</span>` : '') +
     (buffs.aim > 0 ? `　<span class="item-aim">ピッチングマシン変身 ${Math.ceil(buffs.aim)}</span>` : '');
