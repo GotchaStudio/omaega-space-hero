@@ -1,0 +1,2347 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>スタッフロール壁ゲーム（試作）</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: sans-serif; }
+  #hud {
+    position: fixed; left: 12px; top: 10px; color: #fff; font-size: 14px; line-height: 1.6;
+    background: rgba(0,0,0,.45); padding: 8px 12px; border-radius: 6px; pointer-events: none;
+    transition: opacity .25s;
+  }
+  #hud b { color: #ffd54a; }
+  #hud.aiming { opacity: .12; } /* 投げ視点では隕石が見えるように薄くする */
+  .item-speed { color: #40c4ff; font-weight: bold; }
+  .item-aim { color: #ff4081; font-weight: bold; }
+  #timer {
+    position: fixed; right: 16px; top: 10px; color: #fff; font: bold 32px sans-serif;
+    text-shadow: 0 2px 4px #000; pointer-events: none;
+  }
+  #timer.hurry { color: #ff5252; }
+
+  /* ===== ウズウズゲージ（画面下） ===== */
+  #urge {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    width: 360px; color: #fff; font-size: 13px; text-align: center; pointer-events: none;
+    text-shadow: 0 1px 3px #000;
+  }
+  #urge .bar {
+    position: relative; height: 16px; margin-top: 4px; background: rgba(0,0,0,.55);
+    border: 2px solid #fff; border-radius: 10px; overflow: hidden;
+  }
+  #urge .fill { height: 100%; width: 0; background: #ff9800; }
+  #urge .fill.ready { background: #ffd54a; }
+  #urge .fill.full { background: #ff1744; animation: blink .2s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .4; } }
+
+  /* 爆発の時に画面を白く光らせる */
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 15; }
+
+  /* ===== タイトル画面 ===== */
+  body.on-title #hud, body.on-title #urge, body.on-title #timer { display: none; } /* タイトル中はゲームの表示を隠す */
+  #title {
+    position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+    background: rgba(10, 10, 25, .55); color: #fff; text-align: center; cursor: pointer;
+  }
+  #title h1 { font-size: 56px; margin: 0 0 40px; text-shadow: 0 4px 0 #000, 0 0 24px #ff9800; }
+  #splash { font-size: 24px; animation: blink 1s steps(2) infinite; }
+  #startBtn {
+    font: bold 32px sans-serif; padding: 14px 56px; border: 4px solid #fff; border-radius: 12px;
+    background: #ff9800; color: #fff; cursor: pointer; box-shadow: 0 6px 0 #a35f00;
+  }
+  #startBtn:hover { background: #ffad33; }
+  #tutBtn {
+    display: block; margin: 18px auto 0; font: bold 20px sans-serif; padding: 8px 30px;
+    border: 3px solid #fff; border-radius: 10px; background: #3949ab; color: #fff; cursor: pointer;
+  }
+  #tutBtn:hover { background: #5c6bc0; }
+
+  /* ===== 本編に入る時の 3・2・1 ===== */
+  #countdown {
+    display: none; position: fixed; inset: 0; z-index: 25; pointer-events: none;
+    align-items: center; justify-content: center;
+    color: #fff; font: bold 180px sans-serif; text-shadow: 0 6px 0 #b26a00, 0 10px 30px #000;
+  }
+  #countdown span { animation: countPop .9s ease-out both; }
+  @keyframes countPop { from { transform: scale(1.8); opacity: 0; } 30% { transform: scale(1); opacity: 1; } to { opacity: .15; } }
+
+  /* ===== チュートリアル ===== */
+  body.tutorial #hud, body.tutorial #timer { display: none; }
+  /* 左上の「Esc でスキップ」。ゆっくり濃くなったり薄くなったりする */
+  #tutBar {
+    display: none; position: fixed; top: 12px; left: 14px; z-index: 12;
+    color: #fff; font: 14px sans-serif; text-shadow: 0 1px 3px #000; pointer-events: none;
+    animation: softPulse 3s ease-in-out infinite;
+  }
+  @keyframes softPulse { 0%, 100% { opacity: .9; } 50% { opacity: .25; } }
+  body.tutorial #tutBar { display: block; }
+  /* キャラクターのセリフ（頭の上に出るふきだし） */
+  #tutBubble {
+    display: none; position: fixed; z-index: 12; transform: translate(-50%, -100%);
+    background: #fff; color: #111; padding: 10px 16px; border-radius: 14px; border: 3px solid #222;
+    font: bold 20px sans-serif; white-space: nowrap; pointer-events: none;
+  }
+  #tutBubble::after { /* ふきだしのしっぽ */
+    content: ''; position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%);
+    border: 10px solid transparent; border-top: 12px solid #222; border-bottom: 0;
+  }
+  #title p { opacity: .7; margin-top: 18px; }
+
+  /* ===== クラッシュ風ゲームオーバー ===== */
+  #hud, #timer, #urge { z-index: 10; }
+  #crash { z-index: 20; }
+  /* 画面がガタガタずれる（色の反転のチカチカは眩しいのでやめた） */
+  canvas.glitch { animation: glitch 0.08s steps(2) infinite; }
+  @keyframes glitch {
+    0% { transform: translate(-12px, 4px) skewX(4deg); }
+    100% { transform: translate(10px, -6px) skewX(-3deg); }
+  }
+  #crash {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.35);
+    align-items: center; justify-content: center;
+  }
+  #crash .box {
+    width: 420px; background: #f0f0f0; color: #111; border: 1px solid #888;
+    box-shadow: 0 8px 30px rgba(0,0,0,.6); font-size: 14px;
+  }
+  #crash .title { background: #fff; padding: 8px 12px; border-bottom: 1px solid #ccc; }
+  #crash .body { padding: 18px 16px; line-height: 1.7; }
+  #crash .body small { color: #666; }
+  #crash .btns { text-align: right; padding: 0 16px 14px; }
+  #crash button { padding: 4px 18px; font-size: 14px; }
+
+  /* ===== クリア画面 ===== */
+  #clear {
+    display: none; position: fixed; inset: 0; z-index: 20;
+    /* 後ろのスタッフロールが見えるように、画面の右側に寄せる */
+    align-items: center; justify-content: flex-end; padding-right: 4vw;
+    color: #fff; font-family: sans-serif; text-align: center;
+  }
+  #clear .panel { animation: popIn .5s cubic-bezier(.2,1.6,.4,1) both;
+    background: rgba(10,12,30,.72); padding: 22px 28px; border-radius: 14px; }
+  @keyframes popIn { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  #clear h2 { font-size: 54px; margin: 0; color: #ffd54a; text-shadow: 0 4px 0 #b26a00, 0 8px 20px #000; letter-spacing: .1em; }
+  #clear .sub { margin: 6px 0 18px; opacity: .9; }
+  #clear .stats { display: grid; width: max-content; grid-template-columns: auto auto; gap: 4px 24px; text-align: left; font-size: 18px; margin: 0 auto 22px; }
+  #clear .stats b { color: #ffd54a; text-align: right; }
+  #clear button { font-size: 18px; padding: 8px 26px; margin: 0 6px; border-radius: 8px; border: 0; cursor: pointer;
+    background: #ffd54a; color: #222; font-weight: bold; }
+  #clear button.sub2 { background: #ddd; }
+</style>
+<!-- Three.js を CDN から読み込む（インストール不要） -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body class="on-title">
+<div id="hud">
+  <div id="help">
+  <b>移動</b>：WASD / 矢印キー<br>
+  <b>掴む</b>：スタッフロールに近づくと自動<br>
+  <b>積む</b>：黄色い予定地に投げ込むと壁にはまる（赤い線より奥に行くと吹っ飛ぶ）<br>
+  <b>投げる</b>：スペース長押しでハンマー投げ。回るほどレティクルが速くなる。いい所で離す<br>
+  <b>落ち着く</b>：C 長押し　立ち止まって叫ぶ（ゲージを使い切るまで）<br>
+  <b>パリィ</b>：叫びのふきだしを落ちてくる小隕石に当てると割れる<br>
+  <b>限界</b>：ゲージが満タンになると、次に持った板を壊すまで叫べない<br>
+  <b>アイテム</b>：<span class="item-speed">◆青＝モアイに変身（速い・動くとゲージが減る）</span>　<span class="item-aim">◆ピンク＝ピッチングマシンに変身（板を持つと自動で発射・発射でゲージ0）</span><br>
+  </div>
+  <span id="state"></span> <small style="opacity:.6">（H：操作説明）</small>
+</div>
+<div id="timer"></div>
+<div id="flash"></div>
+<div id="urge">
+  <div id="urgeLabel"></div>
+  <div class="bar"><div class="fill" id="urgeFill"></div></div>
+</div>
+
+<!-- タイトル画面 -->
+<div id="title">
+  <!-- ブラウザは「最初のクリックかキー入力」まで音を鳴らせないので、まずここで1回押してもらう -->
+  <div id="splash">クリック（またはキー）ではじめる</div>
+  <div id="titleMain" style="display:none">
+    <h1>スタッフロール壁ゲーム</h1>
+    <button id="startBtn">スタート</button>
+    <button id="tutBtn">チュートリアル</button>
+    <p>Enter / スペースでもスタート</p>
+  </div>
+</div>
+
+<!-- 時間切れで出る「ゲームがクラッシュした風」の画面 -->
+<div id="crash">
+  <div class="box">
+    <div class="title">スタッフロール壁ゲーム</div>
+    <div class="body">
+      スタッフロール壁ゲーム は動作を停止しました。<br>
+      <small>原因：開発者の顔面がデカすぎてお前のPCはぶっ壊されました</small>
+    </div>
+    <div class="btns"><button id="retry">タイトルへ（T）</button></div>
+  </div>
+</div>
+
+<!-- チュートリアルの説明（画面上）とキャラクターのセリフ -->
+<div id="tutBar">Esc でチュートリアルをスキップ</div>
+<div id="tutBubble"></div>
+<div id="countdown"></div>
+
+<!-- 壁が完成したときのクリア画面 -->
+<div id="clear">
+  <div class="panel">
+    <h2>CLEAR!</h2>
+    <div class="sub">スタッフロールの壁が、開発者の顔面を跳ね返した！</div>
+    <div class="stats" id="clearStats"></div>
+    <button id="clearRetry">もう1回（R）</button><button id="clearTitle" class="sub2">タイトルへ（T）</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// =====================================================
+// 調整用の数値（ここを変えると遊び心地が変わる）
+// =====================================================
+const CONFIG = {
+  moveSpeed: 6,          // 主人公の移動速度（1秒あたり）
+  grabDistance: 1.3,     // この距離まで近づくと自動で掴む
+  aimMin: 2,             // 投げ距離の最小
+  aimMax: 14,            // 投げ距離の最大（回転が最高速のときに届く距離）
+  aimMaxStart: 4,        // 回り始めに届く距離（最初は手前にしか落ちない）
+  // --- ハンマー投げ：長押し中はだんだん速く回り、レティクルもそれに合わせて速くなる
+  spinStart: 4,          // 回り始めの回転の速さ（1秒あたりの角度。6.28で1秒1回転）
+  spinMax: 24,           // 回転の速さの上限
+  spinAccel: 4,          // 回転がどれだけ早く加速するか（小さいほどゆっくり。今は約5秒で最高速）
+  aimSpeedStart: 4,      // 回り始めのレティクルの速さ（1秒あたりの距離）
+  aimSpeedMax: 26,       // 回転が最高速のときのレティクルの速さ
+  hammerRadius: 1.6,     // 振り回している板と主人公の距離
+  throwTime: 0.55,       // 投げてから着地までの秒数
+  throwHeight: 4,        // 投げの山なりの高さ
+  regrabCooldown: 0.6,   // 着地後、再び掴めるようになるまでの秒数
+  fieldW: 20,            // 床の幅
+  fieldD: 30,            // 床の奥行き（切る前）
+  fieldCut: 6,           // 床の手前側を削る長さ（2割）。奥（壁・赤い線）の位置は変わらない
+  wallCols: 4,           // 壁の横の列数
+  wallRows: 2,           // 壁の段数（列数×段数 = 必要なスタッフロールの数）
+  placeTime: 0.2,        // 壁にはまるまでの秒数
+  timeLimit: 45,         // 制限時間（秒）。これを過ぎると隕石が落ちてクラッシュ
+
+  // --- 壁予定地に近づきすぎると、隕石の重力に逆らう力で後ろへ吹っ飛ぶ
+  blastLineGap: 3.5,     // 予定地の手前、どこまで近づけるか（赤い線の位置）
+  blastPower: 13,        // 後ろへ吹っ飛ぶ強さ
+  blastUp: 8,            // 上へ浮く強さ
+  gravity: 25,           // 落ちてくる強さ（主人公・板・破片・アイテム共通）
+  getUpTime: 0.8,        // 倒れてから起き上がるまでの秒数
+
+  // --- 小隕石
+  smallFirst: 4,         // 最初の小隕石が降ってくるまでの秒数
+  smallIntervalStart: 3.5, // 降ってくる間隔（始めのころ）
+  smallIntervalEnd: 1.5,   // 降ってくる間隔（時間切れ間際）
+  smallFallTime: 3.0,    // 影が出てから着弾するまでの秒数（大きいほどゆっくり）
+  smallStartHeight: 14,  // 落ち始めの高さ（低めにして、見下ろし視点でも早めに画面に入るように）
+  smallStartBack: 5,     // 落ち始めの位置が着弾点よりどれだけ奥か（斜めに落ちてくる）
+  smallAimAtPlayer: 0.5, // 主人公の近くを狙ってくる確率
+  smallImpactRadius: 2.8,// 着弾で板が吹っ飛ぶ範囲
+  smallHitRadius: 1.6,   // 着弾で主人公がスタンする範囲
+  smallBoardPower: 8,    // 板が吹っ飛ぶ強さ
+  stunPower: 9,          // 主人公が吹っ飛ぶ強さ
+  stunTime: 1.6,         // スタン（倒れている）時間
+
+  // --- ウズウズゲージ（名前は未決定。ここを変えれば画面の表示も変わる）
+  urgeName: 'ウズウズゲージ',
+  urgeRate: 7,           // 1秒あたりに溜まる量（100で満タン）
+  calmRate: 35,          // 叫んでいる間（C 長押し）に1秒あたり減る量。0 になると叫び終わる
+  shoutCooldown: 1.5,    // ゲージを使い切ったあと、息切れで叫べない秒数
+  shoutY: 3.4,           // 叫びのふきだしの高さ
+  shoutHitW: 1.9,        // ふきだしの当たり判定（横の広さ）
+  shoutHitH: 1.4,        // ふきだしの当たり判定（縦の広さ）
+  boardRespawn: 2.5,     // 壊した板が別の場所に戻ってくるまでの秒数
+
+  // --- 強化アイテム
+  itemChance: 0.6,       // 小隕石を割ったときアイテムが出る確率
+  itemTime: 10,          // アイテムの効果時間（秒）
+  itemLife: 8,           // 床のアイテムが消えるまでの秒数
+  speedBoost: 1.6,       // モアイ変身中の移動速度の倍率
+  moaiDrain: 18,         // モアイ変身中、移動している間に1秒でウズウズゲージが減る量
+  moaiHover: 0.5,        // モアイが浮く高さ
+  partyMax: 1,           // モアイ中、後ろに引き連れられる板の数
+  partyGap: 2.9,        // 後ろについてくる板どうしの間隔（板の長さが2.6なので、それより少し広く）
+  machineWatchAfter: 0.6, // ピッチングマシンの板が着地したあと、何秒見届けてから見下ろしに戻るか
+  machineDelay: 0.7,    // ピッチングマシン変身中、狙い始めてから自動で発射するまでの秒数
+
+  // --- 気持ちよさ
+  hitstop: 0.07,         // パリィ成功時に一瞬止まる秒数
+
+  // --- 音
+  // 曲ごとの音量は、下の BGM_FILES の volume で決める
+  bgmFadeOut: 0.8,       // スタートを押したとき、タイトル曲が消えていく秒数
+
+  // --- カメラ
+  camBlendSpeed: 7,      // 見下ろし ⇔ 投げ視点 の切り替わる速さ（大きいほど速い）
+  topFov: 50,            // 見下ろし時の画角
+  aimFov: 68,            // 投げ視点の画角（広めにして空と隕石を入れる）
+  finalCamTime: 1,     // 残り何秒になったら、カメラを強制的に上げて隕石を見せるか
+  finalLookUp: 9,        // そのときどれだけ空を見上げるか（大きいほど上を向く）
+
+  // --- ゲームオーバー演出（時間切れのあと）
+  endDescend: 1.0,       // 隕石が空から降りてきて着地するまでの秒数
+  endSlide: 2.2,         // 着地してから、地面をえぐりながら滑走して通り過ぎるまでの秒数
+  endExplode: 2.8,       // そのあと大爆発が続く秒数
+  endExplodeEvery: 0.18, // 爆発の間隔（秒）
+  screenFlash: false,    // 爆発で画面を白く光らせるか（眩しいので切ってある）
+};
+
+// スタッフロールに書く文字（あとで本物のクレジットに差し替える）
+const CREDITS = [
+  '企画  あなた', 'プログラム  あなた', 'BGM  あなた', 'グラフィック  あなた',
+  '効果音  あなた', 'テストプレイ  友だち', 'Special Thanks  あなた', '制作  あなた',
+];
+
+// 曲のファイル（場面ごと）。ステージ曲などができたらここに足す
+//   volume ：その曲の音量（0〜1）
+//   loopEnd：ここ（秒）まで来たら頭に戻る。曲の後ろに無音がある時に指定する。省略すると曲の最後まで流す
+const BGM_FILES = {
+  title: { url: 'audio/title.flac', volume: 0.16, loopEnd: 36.0 }, // 後ろ約19秒が無音なので 36 秒（16小節）でループ
+  stage: { url: 'audio/stage.flac', volume: 0.12 },                // ゲーム中（170BPM・24小節のループ音源。最後まで流して頭に戻る）
+  // clear: { url: 'audio/clear.flac', volume: 0.15 },             // クリア画面の曲（作ったらこの行の // を消す）
+};
+
+// =====================================================
+// ゲームの状態（いろいろな所から使う変数をここにまとめる）
+// =====================================================
+let started = false;     // タイトル画面を抜けてゲームが始まったか
+let placedCount = 0;
+let cleared = false;
+let gameOver = false;
+let timeLeft = CONFIG.timeLimit;
+let held = null;         // 今持っているスタッフロール
+let aiming = false;
+let aimDist = CONFIG.aimMin;
+let aimDir = 1;          // レティクルの動く向き（1 = 奥へ、-1 = 手前へ）
+let aimTime = 0;         // 長押しを始めてからの時間
+let spinSpeed = 0;       // 今の回転の速さ
+let spinAngle = 0;       // 今の回転の角度
+
+// 狙い（ハンマー投げ）をやめる：回転を止めて正面に向き直す
+function stopAiming() {
+  aiming = false;
+  reticle.visible = false;
+  spinSpeed = 0;
+  player.rotation.y = Math.atan2(-facing.x, -facing.z);
+}
+let ragdoll = null;      // 吹っ飛んでいる最中の情報。null なら普通に操作できる
+let shake = 0;           // 画面揺れの残り時間
+let hitstop = 0;         // ヒットストップの残り時間
+let camBlend = 0;        // 0 = 見下ろし、1 = 投げ視点
+let finalLook = 0;       // 時間切れ間際にどれだけ見上げているか（0〜1）
+let ending = null;       // ゲームオーバー演出の最中の情報。null なら演出していない
+let clearing = null;     // クリア演出の最中の情報。null なら演出していない
+const stats = { parry: 0, broken: 0 }; // クリア画面に出す成績
+let urge = 0;            // ウズウズゲージ（0〜100）
+let calming = false;     // C 長押しで落ち着いている（叫んでいる）最中か
+let urgeLocked = false;  // ゲージ満タンのロック中か（次に持った板を壊すまで解けない）
+let breathless = 0;      // 息切れの残り時間（ゲージを使い切ると発生。この間は叫べない）
+let needRelease = false; // 息切れのあと、C をいったん離すまで叫べない
+let smallTimer = CONFIG.smallFirst;
+const buffs = { speed: 0, aim: 0 }; // アイテム効果の残り時間
+let facing = new THREE.Vector3(0, 0, -1); // 向いている方向（最初は奥向き）
+
+// =====================================================
+// 基本のセットアップ
+// =====================================================
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a1a2e);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 500);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// 光
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444466, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(8, 20, 6);
+sun.castShadow = true;
+sun.shadow.camera.left = -20; sun.shadow.camera.right = 20;
+sun.shadow.camera.top = 20;   sun.shadow.camera.bottom = -20;
+scene.add(sun);
+
+// 床
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(CONFIG.fieldW, CONFIG.fieldD - CONFIG.fieldCut),
+  new THREE.MeshStandardMaterial({ color: 0x3b3f58 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.position.z = -CONFIG.fieldCut / 2; // 手前を削った分ずらす（奥の端はそのまま）
+floor.receiveShadow = true;
+scene.add(floor);
+
+// 壁の予定地（奥側）
+const wallZone = new THREE.Mesh(
+  new THREE.PlaneGeometry(CONFIG.fieldW - 2, 3),
+  new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.18 })
+);
+wallZone.rotation.x = -Math.PI / 2;
+wallZone.position.set(0, 0.01, -CONFIG.fieldD / 2 + 2.5);
+scene.add(wallZone);
+const ZONE_EDGE_Z = wallZone.position.z + 1.5; // これより奥に着地したら「予定地の中」
+const ZONE_BACK_Z = wallZone.position.z - 1.5;  // 予定地の奥の端（これより奥は飛ばしすぎ）
+const ZONE_HALF_W = (CONFIG.fieldW - 2) / 2;
+const BLAST_LINE_Z = ZONE_EDGE_Z + CONFIG.blastLineGap; // 主人公がこれより奥に行くと吹っ飛ぶ
+const HALF_W = CONFIG.fieldW / 2, HALF_D = CONFIG.fieldD / 2;
+const NEAR_Z = HALF_D - CONFIG.fieldCut; // 床の手前の端（奥の端は -HALF_D）
+
+// 吹っ飛ぶ線の目印（赤い線）
+const blastLine = new THREE.Mesh(
+  new THREE.PlaneGeometry(CONFIG.fieldW, 0.15),
+  new THREE.MeshBasicMaterial({ color: 0xff5252, transparent: true, opacity: 0.7 })
+);
+blastLine.rotation.x = -Math.PI / 2;
+blastLine.position.set(0, 0.015, BLAST_LINE_Z);
+scene.add(blastLine);
+
+// 壁のはめ込み位置（下の段の左から順に埋まる）
+const wallSlots = [];
+for (let row = 0; row < CONFIG.wallRows; row++) {
+  for (let col = 0; col < CONFIG.wallCols; col++) {
+    const x = (col - (CONFIG.wallCols - 1) / 2) * 2.8;
+    wallSlots.push(new THREE.Vector3(x, 0.4 + row * 0.82, wallZone.position.z));
+  }
+}
+// 空きスロットの目印（うっすらした枠）
+const slotMarkers = wallSlots.map(p => {
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(2.6, 0.8, 0.3),
+    new THREE.MeshBasicMaterial({ color: 0xffd54a, wireframe: true, transparent: true, opacity: 0.35 })
+  );
+  m.position.copy(p);
+  scene.add(m);
+  return m;
+});
+
+// 床の上のランダムな場所（赤い線より手前）
+function randomFieldPos(minZ = BLAST_LINE_Z + 1.5) {
+  return new THREE.Vector3(
+    (Math.random() * 2 - 1) * (HALF_W - 1.5),
+    0,
+    minZ + Math.random() * (NEAR_Z - 1 - minZ)
+  );
+}
+
+// =====================================================
+// 簡易物理（物理エンジンの代わり）
+// 速さ vel を持つ物を、重力で落として、地面で跳ねさせる。
+// 主人公の吹っ飛び・板・破片・アイテム、全部これで動かす。
+// 戻り値： 'air'（空中） / 'bounce'（跳ねた瞬間） / 'stop'（止まった）
+// =====================================================
+function stepPhysics(obj, vel, dt, groundY, bounce = 0.35) {
+  vel.y -= CONFIG.gravity * dt;
+  obj.position.addScaledVector(vel, dt);
+  // 床の端で跳ね返る
+  const hw = HALF_W - 0.4, hd = HALF_D - 0.4;
+  if (Math.abs(obj.position.x) > hw) { obj.position.x = Math.sign(obj.position.x) * hw; vel.x *= -0.5; }
+  if (obj.position.z < -hd) { obj.position.z = -hd; vel.z *= -0.5; }
+  if (obj.position.z > NEAR_Z - 0.4) { obj.position.z = NEAR_Z - 0.4; vel.z *= -0.5; }
+  if (obj.position.y <= groundY) {
+    obj.position.y = groundY;
+    if (Math.abs(vel.y) > 4) {
+      vel.y *= -bounce;
+      vel.x *= 0.6; vel.z *= 0.6;
+      return 'bounce';
+    }
+    vel.set(0, 0, 0);
+    return 'stop';
+  }
+  return 'air';
+}
+
+// =====================================================
+// 破片（壊れたときに飛び散る小さい箱）
+// =====================================================
+const debris = [];
+const debrisGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
+// size：破片の大きさ、up：上に飛ぶ強さ、groundY：落ちて止まる高さ（地面が無い時は低くする）
+function spawnDebris(pos, color, count = 12, power = 7, { size = 1, up = 1, groundY = 0.1, life = 1 } = {}) {
+  const mat = new THREE.MeshStandardMaterial({ color });
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Mesh(debrisGeo, mat);
+    m.position.copy(pos);
+    m.position.y = Math.max(pos.y, 0.3);
+    m.scale.setScalar(size);
+    scene.add(m);
+    const a = Math.random() * Math.PI * 2;
+    const s = power * (0.4 + Math.random() * 0.6);
+    debris.push({
+      mesh: m,
+      vel: new THREE.Vector3(Math.cos(a) * s, (4 + Math.random() * 6) * up, Math.sin(a) * s),
+      life: (0.7 + Math.random() * 0.5) * life,
+      size, groundY,
+    });
+  }
+}
+function updateDebris(dt) {
+  for (let i = debris.length - 1; i >= 0; i--) {
+    const d = debris[i];
+    d.life -= dt;
+    stepPhysics(d.mesh, d.vel, dt, d.groundY ?? 0.1, 0.5);
+    d.mesh.rotation.x += dt * 10; d.mesh.rotation.y += dt * 7;
+    d.mesh.scale.setScalar((d.size ?? 1) * Math.min(1, d.life * 2)); // 消える前に縮む
+    if (d.life <= 0) { scene.remove(d.mesh); debris.splice(i, 1); }
+  }
+}
+
+// 広がる輪っか（パリィや着弾の目印）
+const rings = [];
+function spawnRing(pos, color, maxScale = 3) {
+  const m = new THREE.Mesh(
+    new THREE.RingGeometry(0.8, 1, 40),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(pos.x, 0.05, pos.z);
+  scene.add(m);
+  rings.push({ mesh: m, t: 0, maxScale });
+}
+function updateRings(dt) {
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i];
+    r.t += dt / 0.3;
+    r.mesh.scale.setScalar(0.3 + r.t * r.maxScale);
+    r.mesh.material.opacity = 0.9 * (1 - r.t);
+    if (r.t >= 1) { scene.remove(r.mesh); rings.splice(i, 1); }
+  }
+}
+
+// =====================================================
+// 開発者の顔面隕石（仮。あとで作者の画像に差し替える）
+// 空の高いところにあり、見下ろし視点では画面外なので見えない。
+// 投げるときのカメラでだけ見える。
+// =====================================================
+function makeFaceTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e0a070';
+  g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fill(); // 丸い顔（周りは透明）
+  g.fillStyle = '#222';
+  g.beginPath(); g.arc(90, 105, 16, 0, Math.PI * 2); g.arc(166, 105, 16, 0, Math.PI * 2); g.fill();
+  g.lineWidth = 10; g.beginPath(); g.arc(128, 160, 40, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+// スプライト = いつもカメラの方を向く1枚の板。顔の画像はこれに貼る。
+// 作者の顔画像ができたら、makeFaceTexture() の代わりに
+//   new THREE.TextureLoader().load('face.png')
+// を map に渡せば差し替わる（周りが透明なPNGがおすすめ）。
+const meteor = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeFaceTexture() }));
+meteor.scale.set(26, 26, 1); // 隕石の大きさ
+const METEOR_START = new THREE.Vector3(0, 90, -160); // 最初の位置（遠い空）
+const METEOR_END = new THREE.Vector3(0, 28, -45);    // 時間切れ直前の位置（まだ見下ろしでは見えない高さ）
+meteor.position.copy(METEOR_START);
+scene.add(meteor);
+
+// =====================================================
+// 主人公（簡単な形）
+// =====================================================
+const player = new THREE.Group();
+const bodyMat = new THREE.MeshStandardMaterial({ color: 0x4fc3f7 });
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 1.2, 16), bodyMat);
+body.position.y = 0.6;
+body.castShadow = true;
+const head = new THREE.Mesh(
+  new THREE.SphereGeometry(0.38, 16, 12),
+  new THREE.MeshStandardMaterial({ color: 0xffe0b2 })
+);
+head.position.y = 1.5;
+head.castShadow = true;
+const nose = new THREE.Mesh( // 向きが分かるように前に出っ張り
+  new THREE.BoxGeometry(0.15, 0.15, 0.3),
+  new THREE.MeshStandardMaterial({ color: 0xff7043 })
+);
+nose.position.set(0, 1.5, -0.4);
+player.add(body, head, nose);
+player.position.set(0, 0, 5); // 床の手前を削ったので、少し奥から始める
+scene.add(player);
+
+// --- 変身1：モアイ（移動速度アップ）。仰向けに寝て、鼻と耳からジェット噴射して進む
+const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8a8580, roughness: 0.9 });
+const moai = new THREE.Group();     // 浮く高さ用
+const moaiBody = new THREE.Group(); // 仰向けに倒した本体（立てた形で作って、あとで倒す）
+moaiBody.rotation.x = Math.PI / 2;  // 顔が真上、頭のてっぺんが後ろを向く
+moaiBody.position.set(0, 0.4, -0.95); // 寝かせた体の真ん中が主人公の位置に来るように
+moai.add(moaiBody);
+const jets = [];
+{
+  const add = (geo, x, y, z) => { const m = new THREE.Mesh(geo, stoneMat); m.position.set(x, y, z); m.castShadow = true; moaiBody.add(m); return m; };
+  add(new THREE.BoxGeometry(0.9, 1.7, 0.8), 0, 0.95, 0);          // 頭（縦長）
+  add(new THREE.BoxGeometry(0.95, 0.18, 0.3), 0, 1.45, -0.35);    // 出っ張ったおでこ
+  add(new THREE.BoxGeometry(0.22, 0.6, 0.3), 0, 1.05, -0.48);     // 長い鼻
+  add(new THREE.BoxGeometry(0.5, 0.1, 0.15), 0, 0.6, -0.42);      // 口（への字）
+  add(new THREE.BoxGeometry(0.25, 0.8, 0.3), -0.55, 1.0, 0);      // 耳
+  add(new THREE.BoxGeometry(0.25, 0.8, 0.3), 0.55, 1.0, 0);
+}
+// ジェットの炎：鼻の穴と両耳から噴く。立てた形で「上向き」に作ると、寝かせた時に後ろへ噴く
+const jetMat = new THREE.MeshBasicMaterial({ color: 0xffa726, transparent: true, opacity: 0.9 });
+const jetGeo = new THREE.ConeGeometry(0.16, 1, 10);
+jetGeo.translate(0, 0.5, 0); // 根元を原点に（そこから伸び縮みする）
+for (const [x, y, z, size] of [[0, 1.35, -0.55, 1.3], [-0.55, 1.4, 0, 1], [0.55, 1.4, 0, 1]]) { // 鼻・左耳・右耳
+  const j = new THREE.Mesh(jetGeo, jetMat);
+  j.position.set(x, y, z);
+  j.userData.size = size;
+  moaiBody.add(j);
+  jets.push(j);
+}
+moai.visible = false;
+player.add(moai);
+
+// --- 変身2：ピッチングマシン（オートエイム）。板を持つと勝手に狙って勝手に発射
+const machine = new THREE.Group();
+const machineWheels = [];
+{
+  const yellow = new THREE.MeshStandardMaterial({ color: 0xffca28 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x37474f });
+  const legGeo = new THREE.CylinderGeometry(0.05, 0.05, 1.2, 6);
+  for (const [x, z] of [[-0.4, 0.3], [0.4, 0.3], [0, -0.45]]) { // 三脚
+    const leg = new THREE.Mesh(legGeo, dark);
+    leg.position.set(x * 0.8, 0.55, z * 0.8);
+    leg.rotation.set(z * 0.5, 0, -x * 0.5);
+    machine.add(leg);
+  }
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.7), yellow);
+  box.position.y = 1.15; box.castShadow = true;
+  machine.add(box);
+  // 前に2つの車輪（ここで板をはじき出す）
+  for (const x of [-0.25, 0.25]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 16), dark);
+    w.rotation.x = Math.PI / 2;
+    w.rotation.z = Math.PI / 2;
+    w.position.set(x, 1.45, -0.35);
+    machine.add(w); machineWheels.push(w);
+  }
+  // 板を入れる筒（上向きに後ろへ）
+  const chute = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.8, 10), yellow);
+  chute.position.set(0, 1.65, 0.15); chute.rotation.x = -0.6;
+  machine.add(chute);
+}
+machine.visible = false;
+player.add(machine);
+
+// 今の変身に合わせて見た目を切り替える
+function updateForm(dt) {
+  const isMoai = buffs.speed > 0, isMachine = buffs.aim > 0;
+  body.visible = head.visible = nose.visible = !isMoai && !isMachine;
+  moai.visible = isMoai;
+  machine.visible = isMachine;
+  if (isMoai) {
+    // 投げるときだけ、なぜか立ち上がってハンマー投げする（0 = 仰向け、1 = 立っている）
+    moaiStand += ((aiming ? 1 : 0) - moaiStand) * (1 - Math.exp(-12 * dt));
+    const lie = 1 - moaiStand;
+    moaiBody.rotation.x = Math.PI / 2 * lie;
+    moaiBody.position.set(0, 0.4 * lie, -0.95 * lie);
+    moai.position.y = (CONFIG.moaiHover + Math.sin(performance.now() / 150) * 0.08) * lie; // 立つと着地
+    for (const j of jets) { // 炎がゆらめく。進んでいる時は長く
+      const s = j.userData.size;
+      j.scale.set(s, s * ((moaiMoving ? 1.3 : 0.4) + Math.random() * 0.4), s);
+      j.visible = moaiStand < 0.5; // 立っている間は噴射しない
+    }
+  }
+  if (isMachine) for (const w of machineWheels) w.rotation.y += dt * (aiming ? 40 : 4);
+}
+let watchRoll = null;   // ピッチングマシンで発射した板。着地するまでカメラで見届ける
+let watchAfter = 0;     // 着地したあと、まだ見届けている残り時間
+let moaiStand = 0;     // モアイがどれだけ立ち上がっているか（0〜1）
+let moaiMoving = false;// モアイが今動いているか（炎の大きさとゲージ減少に使う）
+
+// 叫び声のふきだし（落ち着く動作中に頭の上に出る）
+function makeShoutTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.beginPath(); g.roundRect(8, 8, 240, 88, 30); g.fill();
+  g.beginPath(); g.moveTo(110, 90); g.lineTo(128, 124); g.lineTo(146, 90); g.fill(); // しっぽ
+  g.fillStyle = '#d50000';
+  g.font = 'bold 54px sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('ウオオオ！', 128, 54);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const shout = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeShoutTexture(), depthTest: false }));
+shout.scale.set(3, 1.5, 1);
+shout.visible = false;
+scene.add(shout);
+
+// =====================================================
+// スタッフロール（文字の板）
+// =====================================================
+function makeTextTexture(text) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 160;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f5f5f5'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#222';
+  g.font = 'bold 56px sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, c.width / 2, c.height / 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const rolls = [];
+function spawnRoll(text, pos) {
+  const side = new THREE.MeshStandardMaterial({ color: 0xcccccc });
+  const top = new THREE.MeshStandardMaterial({ map: makeTextTexture(text) });
+  // 箱の6面：+x, -x, +y(上), -y, +z, -z
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.3, 0.8), [side, side, top, side, side, side]);
+  mesh.castShadow = true;
+  mesh.position.set(pos.x, 0.15, pos.z);
+  scene.add(mesh);
+  rolls.push({
+    mesh,
+    // ground（床）/ held（持っている）/ flying（投げ中）/ tossed（吹っ飛び中）
+    // sliding（押し戻され中）/ gone（壊れて復活待ち）/ placing（壁にはまり中）/ wall（壁）
+    state: 'ground',
+    cooldown: 0,
+    from: new THREE.Vector3(), to: new THREE.Vector3(), t: 0,
+    vel: new THREE.Vector3(),
+  });
+}
+CREDITS.forEach(t => spawnRoll(t, randomFieldPos(2)));
+
+// 床に落ちた板が赤い線より奥だと拾えなくなるので、線の手前まで押し戻す
+function pushBackFromLine(r) {
+  const safeZ = BLAST_LINE_Z + 1;
+  if (r.mesh.position.z < safeZ) {
+    r.state = 'sliding';
+    r.from.copy(r.mesh.position);
+    r.to.set(r.mesh.position.x, 0.15, safeZ);
+    r.t = 0;
+  }
+}
+
+// 床の板を、vel の速さで吹っ飛ばす
+function tossRoll(r, vel) {
+  r.state = 'tossed';
+  r.vel.copy(vel);
+}
+
+// =====================================================
+// 後ろについてくる板の列（モアイ中に拾った板は、RPGのパーティみたいに後ろに並んでついてくる）
+// 主人公の通った道を記録して、その道をなぞるように少し遅れてついてくる
+// =====================================================
+const party = [];          // 列に並んでいる板（前から順番）
+const trail = [];          // 主人公が通った場所の記録（新しいほど後ろ）
+const TRAIL_STEP = 0.2;    // 何mごとに記録するか
+function updateParty() {
+  const last = trail[trail.length - 1];
+  if (!last || last.distanceTo(player.position) >= TRAIL_STEP) {
+    trail.push(player.position.clone().setY(0));
+    if (trail.length > 600) trail.shift();
+  }
+  // 1枚目は主人公の少し後ろ、2枚目はさらにその後ろ…
+  const gap = Math.round(CONFIG.partyGap / TRAIL_STEP);
+  party.forEach((r, i) => {
+    const idx = Math.max(0, trail.length - 1 - gap * (i + 1));
+    const p = trail[idx];
+    const ahead = trail[Math.min(trail.length - 1, idx + 2)];
+    r.mesh.position.x += (p.x - r.mesh.position.x) * 0.3; // ふわっと追いかける
+    r.mesh.position.z += (p.z - r.mesh.position.z) * 0.3;
+    r.mesh.position.y = 0.5 + Math.sin(performance.now() / 120 + i) * 0.12; // ぴょこぴょこ
+    if (ahead !== p) r.mesh.rotation.set(0, Math.atan2(ahead.x - p.x, ahead.z - p.z) + Math.PI / 2, 0); // 進む向きに並ぶ
+  });
+  // 持っている板が無くなったら（投げた・壊れた）、列の先頭が手元に来る
+  if (!held && party.length && !ragdoll) {
+    held = party.shift();
+    held.state = 'held';
+  }
+}
+// 吹っ飛ばされたら、列の板も全部バラバラに散らばる
+function scatterParty() {
+  for (const r of party) {
+    const a = Math.random() * Math.PI * 2;
+    r.cooldown = CONFIG.regrabCooldown;
+    tossRoll(r, new THREE.Vector3(Math.cos(a) * 5, 7, Math.sin(a) * 5));
+  }
+  party.length = 0;
+}
+
+// 持っている板をその場に落とす
+function dropHeld() {
+  if (!held) return;
+  held.mesh.position.set(player.position.x, 0.15, player.position.z);
+  held.mesh.rotation.set(0, Math.random() * Math.PI, 0);
+  held.state = 'ground';
+  held.cooldown = CONFIG.regrabCooldown;
+  pushBackFromLine(held);
+  held = null;
+}
+
+// 持っている板を壊す（ウズウズが限界に来たとき）→ しばらくして別の場所に戻ってくる
+function breakHeld() {
+  stats.broken++;
+  const r = held;
+  held = null;
+  spawnDebris(r.mesh.position, 0xf5f5f5, 16, 8);
+  spawnRing(player.position, 0xffffff, 2.5);
+  shake = 0.3;
+  r.state = 'gone';
+  r.mesh.visible = false;
+  r.t = CONFIG.boardRespawn;
+}
+
+// =====================================================
+// 主人公が吹っ飛ぶ（ラグドール風）
+// dir：吹っ飛ぶ向き（横方向）、lie：倒れている時間
+// =====================================================
+function launchPlayer(dir, power, up, lie) {
+  dropHeld();
+  scatterParty();
+  stopAiming();
+  calming = false;
+  ragdoll = {
+    vel: new THREE.Vector3(dir.x * power, up, dir.z * power),
+    spin: 10 + Math.random() * 6, // 回転する速さ
+    lying: 0,                     // 倒れている時間
+    lieTime: lie,
+  };
+  shake = 0.35;
+}
+
+function updateRagdoll(dt) {
+  const r = ragdoll;
+  if (r.lying > 0) {
+    // 倒れて止まっている → 時間が経ったら起き上がる
+    r.lying += dt;
+    head.position.x = Math.sin(r.lying * 12) * 0.08; // スタン中、頭がふらふら
+    if (r.lying >= r.lieTime) {
+      player.rotation.x = 0;
+      player.rotation.z = 0;
+      head.position.x = 0;
+      ragdoll = null;
+    }
+    return;
+  }
+  player.rotation.x += r.spin * dt;
+  player.rotation.z += r.spin * 0.3 * dt; // ちょっとねじれて、ぐにゃっとした感じ
+  const result = stepPhysics(player, r.vel, dt, 0);
+  if (result === 'bounce') {
+    r.spin *= 0.5;
+    shake = Math.max(shake, 0.1);
+  } else if (result === 'stop') {
+    // 止まって仰向けに倒れる
+    player.rotation.x = -Math.PI / 2;
+    player.rotation.z = 0;
+    r.lying = 0.0001;
+  }
+}
+
+// =====================================================
+// 小隕石（ちょこちょこ降ってくる）
+// 見下ろし視点でも見える。着弾地点には先に影が出る。
+// =====================================================
+const smalls = [];
+const smallGeo = new THREE.IcosahedronGeometry(0.6, 0);
+const smallMat = new THREE.MeshStandardMaterial({ color: 0xff7043, emissive: 0x802000, flatShading: true });
+function spawnSmall(target) {
+  if (!target) {
+    if (Math.random() < CONFIG.smallAimAtPlayer) {
+      // 主人公の近くを狙う
+      target = player.position.clone();
+      target.x += (Math.random() * 2 - 1) * 2.5;
+      target.z += (Math.random() * 2 - 1) * 2.5;
+      target.x = THREE.MathUtils.clamp(target.x, -HALF_W + 1, HALF_W - 1);
+      target.z = THREE.MathUtils.clamp(target.z, BLAST_LINE_Z + 0.5, NEAR_Z - 1);
+    } else {
+      target = randomFieldPos(BLAST_LINE_Z + 0.5);
+    }
+  }
+  const mesh = new THREE.Mesh(smallGeo, smallMat);
+  mesh.castShadow = true;
+  scene.add(mesh);
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(1, 32),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0 })
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.set(target.x, 0.03, target.z);
+  scene.add(shadow);
+  // 大きい隕石の方（奥の空）から斜めに降ってくる
+  const start = target.clone().add(new THREE.Vector3(0, CONFIG.smallStartHeight, -CONFIG.smallStartBack));
+  mesh.position.copy(start);
+  smalls.push({ mesh, shadow, start, target: target.clone(), t: 0 });
+}
+
+function removeSmall(i) {
+  const s = smalls[i];
+  scene.remove(s.mesh);
+  scene.remove(s.shadow);
+  smalls.splice(i, 1);
+}
+
+// 着弾：近くの板は吹っ飛び、主人公はスタン
+function smallImpact(s) {
+  spawnDebris(s.target, 0xff7043, 10, 6);
+  spawnRing(s.target, 0xff7043, 4);
+  shake = Math.max(shake, 0.25);
+  for (const r of rolls) {
+    if (r.state !== 'ground') continue;
+    const away = r.mesh.position.clone().sub(s.target).setY(0);
+    const d = away.length();
+    if (d < CONFIG.smallImpactRadius) {
+      if (d < 0.01) away.set(Math.random() - 0.5, 0, Math.random() - 0.5);
+      away.normalize();
+      const p = CONFIG.smallBoardPower * (1.2 - d / CONFIG.smallImpactRadius);
+      tossRoll(r, new THREE.Vector3(away.x * p, 6, away.z * p));
+    }
+  }
+  const toPlayer = player.position.clone().sub(s.target).setY(0);
+  if (!ragdoll && toPlayer.length() < CONFIG.smallHitRadius) {
+    if (toPlayer.lengthSq() < 0.0001) toPlayer.set(0, 0, 1);
+    launchPlayer(toPlayer.normalize(), CONFIG.stunPower, 7, CONFIG.stunTime);
+  }
+}
+
+// パリィ成功：小隕石が割れて、確率でアイテム
+function parrySmall(i) {
+  stats.parry++;
+  const s = smalls[i];
+  const pos = s.mesh.position.clone();
+  spawnDebris(pos, 0xff7043, 20, 9);
+  spawnRing(pos, 0xffd54a, 3);
+  hitstop = CONFIG.hitstop;
+  shake = Math.max(shake, 0.2);
+  if (tutorial) {
+    // チュートリアル：「中から良いもの」が2つとも出る（取っても何も起きない見本）
+    spawnItem(pos, 'speed');
+    spawnItem(pos, 'aim');
+  } else if (Math.random() < CONFIG.itemChance) {
+    spawnItem(pos, Math.random() < 0.5 ? 'speed' : 'aim');
+  }
+  removeSmall(i);
+}
+
+function updateSmalls(dt, progress) {
+  // 時間が経つほど、たくさん降ってくる
+  smallTimer -= dt;
+  if (smallTimer <= 0) {
+    spawnSmall();
+    smallTimer = THREE.MathUtils.lerp(CONFIG.smallIntervalStart, CONFIG.smallIntervalEnd, progress);
+  }
+  for (let i = smalls.length - 1; i >= 0; i--) {
+    const s = smalls[i];
+    s.t += dt / (s.fall ?? CONFIG.smallFallTime); // fall があればその秒数で落ちる（チュートリアル用）
+    const t = Math.min(s.t, 1);
+    s.mesh.position.lerpVectors(s.start, s.target, t); // 一定の速さでゆっくり落ちる
+    s.mesh.position.y = Math.max(s.mesh.position.y, 0.5);
+    s.mesh.rotation.x += dt * 8; s.mesh.rotation.y += dt * 5;
+    // 影：近づくほど大きく濃く。着弾直前は赤く
+    s.shadow.scale.setScalar(0.4 + t * 1.2);
+    s.shadow.material.opacity = 0.15 + t * 0.4;
+    s.shadow.material.color.set(t > 0.7 ? 0x801010 : 0x000000);
+
+    // パリィ判定：叫びのふきだしに小隕石が当たったら割れる
+    if (calming) {
+      const dx = s.mesh.position.x - shout.position.x;
+      const dy = s.mesh.position.y - shout.position.y;
+      const dz = s.mesh.position.z - shout.position.z;
+      if (Math.hypot(dx, dz) < CONFIG.shoutHitW && Math.abs(dy) < CONFIG.shoutHitH) {
+        parrySmall(i);
+        continue;
+      }
+    }
+    if (t >= 1) {
+      smallImpact(s);
+      removeSmall(i);
+    }
+  }
+}
+
+// =====================================================
+// 強化アイテム（2種類）
+// =====================================================
+const items = [];
+const ITEM_COLORS = { speed: 0x40c4ff, aim: 0xff4081 };
+function spawnItem(pos, kind) {
+  const mesh = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.45),
+    new THREE.MeshStandardMaterial({ color: ITEM_COLORS[kind], emissive: ITEM_COLORS[kind], emissiveIntensity: 0.5 })
+  );
+  mesh.position.copy(pos);
+  mesh.position.x = THREE.MathUtils.clamp(mesh.position.x, -HALF_W + 1, HALF_W - 1);
+  mesh.position.z = Math.max(mesh.position.z, BLAST_LINE_Z + 1); // 取れない場所に出ないように
+  scene.add(mesh);
+  // ポンッと飛び出す
+  const a = Math.random() * Math.PI * 2;
+  // チュートリアル中は消えない
+  items.push({ mesh, kind, life: tutorial ? 1e9 : CONFIG.itemLife, vel: new THREE.Vector3(Math.cos(a) * 2, 8, Math.sin(a) * 2) });
+}
+function updateItems(dt) {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    it.life -= dt;
+    stepPhysics(it.mesh, it.vel, dt, 0.6, 0.5);
+    it.mesh.rotation.y += dt * 3;
+    it.mesh.visible = it.life > 2 || Math.floor(it.life * 8) % 2 === 0; // 消える前に点滅
+    const d = Math.hypot(it.mesh.position.x - player.position.x, it.mesh.position.z - player.position.z);
+    if (!ragdoll && d < 1.1) {
+      // 変身は1つだけ。新しく取ったほうに変わる
+      if (!tutorial) { // チュートリアル中は取っても変身しない
+        buffs.speed = buffs.aim = 0;
+        buffs[it.kind] = CONFIG.itemTime;
+      }
+      spawnRing(it.mesh.position, ITEM_COLORS[it.kind], 2);
+      scene.remove(it.mesh); items.splice(i, 1);
+    } else if (it.life <= 0) {
+      scene.remove(it.mesh); items.splice(i, 1);
+    }
+  }
+}
+
+// =====================================================
+// レティクル（狙いの目印）
+// =====================================================
+const reticleMat = new THREE.MeshBasicMaterial({ color: 0xff5252, side: THREE.DoubleSide });
+const reticle = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.7, 32), reticleMat);
+reticle.rotation.x = -Math.PI / 2;
+reticle.visible = false;
+scene.add(reticle);
+
+// =====================================================
+// 入力
+// =====================================================
+const keys = new Set();
+addEventListener('keydown', e => {
+  if (e.code === 'Space') e.preventDefault();
+  // タイトル画面中のキー
+  if (titleStep === 'splash') { openTitle(); return; }
+  if (titleStep === 'title') {
+    if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) startGame();
+    return;
+  }
+  // 「もう1回」のあと：最初のキー入力でゲーム中の曲を流し始める
+  if (stageBgmPending && !gameOver && !cleared) {
+    stageBgmPending = false;
+    initAudio();
+    playBgm('stage').catch(err => console.warn('ゲーム中の曲を読み込めませんでした', err));
+  }
+  if (e.code === 'KeyR' && clearing && clearing.shown) retry();                 // クリア → もう1回
+  if (e.code === 'KeyT' && ((clearing && clearing.shown) || gameOver)) goTitle(); // クリア・ゲームオーバー → タイトルへ
+  if (e.code === 'KeyH' && !e.repeat) { // 操作説明の表示／非表示
+    const h = document.getElementById('help');
+    h.style.display = h.style.display === 'none' ? '' : 'none';
+  }
+  keys.add(e.code);
+});
+addEventListener('keyup', e => {
+  keys.delete(e.code);
+  if (e.code === 'Space' && aiming) throwHeld();
+});
+const down = (...codes) => codes.some(c => keys.has(c));
+
+// =====================================================
+// 投げる
+// =====================================================
+function throwHeld() {
+  stopAiming(); // 回転を止めて正面を向き、板を放す
+  if (!held) return;
+  held.state = 'flying';
+  held.t = 0;
+  held.from.copy(held.mesh.position);
+  held.to.set(reticle.position.x, 0.15, reticle.position.z);
+  held = null;
+  if (buffs.aim > 0) urge = 0; // ピッチングマシンで発射すると、ウズウズゲージがリセット
+}
+
+// 予定地に着地したスタッフロールを、壁の次の空きにはめる
+function placeRoll(r) {
+  r.state = 'placing';
+  r.t = 0;
+  r.from.copy(r.mesh.position);
+  r.to.copy(wallSlots[placedCount]);
+  slotMarkers[placedCount].visible = false;
+  placedCount++;
+}
+
+// =====================================================
+// BGM（Web Audio を使う。曲の終わりと頭がすき間なくつながってループする）
+// =====================================================
+const bgm = {
+  ctx: null,       // 音を鳴らす仕組み（最初のクリックやキーで作る）
+  source: null,    // 今鳴っている曲
+  gain: null,      // 今鳴っている曲の音量（曲ごとに別々に持つので、消える曲と始まる曲が重なっても平気）
+  buffers: {},     // 読み込んだ曲
+  want: null,      // 最後に「流して」と頼まれた曲（読み込み中に別の曲を頼まれたら古い方は流さない）
+};
+
+function initAudio() {
+  if (!bgm.ctx) bgm.ctx = new AudioContext();
+  if (bgm.ctx.state === 'suspended') bgm.ctx.resume();
+}
+
+async function loadBgm(name) {
+  if (bgm.buffers[name]) return bgm.buffers[name];
+  const res = await fetch(BGM_FILES[name].url);
+  const data = await res.arrayBuffer();
+  bgm.buffers[name] = await bgm.ctx.decodeAudioData(data);
+  return bgm.buffers[name];
+}
+
+// 曲を流す。delay 秒後から鳴らし始める（前の曲が消えてから始めたい時に使う）
+async function playBgm(name, delay = 0) {
+  initAudio();
+  bgm.want = name;
+  const buffer = await loadBgm(name);
+  if (bgm.want !== name) return; // 読み込んでいる間に別の曲を頼まれた
+  stopBgm();
+  const src = bgm.ctx.createBufferSource();
+  src.buffer = buffer;
+  src.loop = true; // ループ再生
+  if (BGM_FILES[name].loopEnd) {
+    src.loopStart = 0;
+    src.loopEnd = BGM_FILES[name].loopEnd; // ここまで来たら頭に戻る
+  }
+  const gain = bgm.ctx.createGain();
+  gain.gain.value = BGM_FILES[name].volume ?? 0.3;
+  src.connect(gain);
+  gain.connect(bgm.ctx.destination);
+  src.start(bgm.ctx.currentTime + delay);
+  bgm.source = src;
+  bgm.gain = gain;
+}
+
+// すぐ止める
+function stopBgm() {
+  bgm.want = null;
+  if (bgm.source) { bgm.source.stop(); bgm.source = null; }
+}
+
+// だんだん小さくして止める
+function fadeOutBgm(sec) {
+  bgm.want = null;
+  if (!bgm.source) return;
+  const t = bgm.ctx.currentTime;
+  bgm.gain.gain.setValueAtTime(bgm.gain.gain.value, t);
+  bgm.gain.gain.linearRampToValueAtTime(0, t + sec);
+  const src = bgm.source;
+  bgm.source = null;
+  src.stop(t + sec);
+}
+
+// ゲーム中の曲を流す。音が鳴らせない時（「もう1回」で読み込み直した直後など）は、
+// 最初のキー入力まで待ってから流す
+let stageBgmPending = false;
+function startStageBgm(delay = 0) {
+  if (bgm.ctx && bgm.ctx.state === 'running') {
+    playBgm('stage', delay).catch(err => console.warn('ゲーム中の曲を読み込めませんでした', err));
+  } else {
+    stageBgmPending = true;
+  }
+}
+
+// =====================================================
+// タイトル画面
+// =====================================================
+let titleStep = 'splash'; // splash（最初の1クリック待ち）→ title（スタート待ち）→ done
+
+function openTitle() {
+  // 最初のクリック／キー：ここで音が鳴らせるようになるので、タイトル曲を流す
+  titleStep = 'title';
+  document.getElementById('splash').style.display = 'none';
+  document.getElementById('titleMain').style.display = '';
+  initAudio();
+  playBgm('title').catch(err => console.warn('タイトル曲を読み込めませんでした', err));
+}
+
+function startGame() {
+  titleStep = 'done';
+  document.getElementById('title').style.display = 'none';
+  document.body.classList.remove('on-title');
+  fadeOutBgm(CONFIG.bgmFadeOut);            // タイトル曲を消して
+  startStageBgm(CONFIG.bgmFadeOut);         // 消え終わったらゲーム中の曲
+  keys.clear(); // タイトルで押したキーがゲームに残らないように
+  started = true;
+}
+
+document.getElementById('title').addEventListener('click', e => {
+  if (titleStep === 'splash') openTitle();
+  else if (titleStep === 'title' && e.target.id === 'startBtn') startGame();
+  else if (titleStep === 'title' && e.target.id === 'tutBtn') { startGame(); startTutorial(); }
+});
+
+// =====================================================
+// チュートリアル
+//   full    ：ウズウズゲージMAXで限界のキャラにズーム
+//   pick    ：カメラが引いて、動いて板を拾ってみる → 我慢できずにぶっ壊す
+//   broke   ：壊しちゃった。ゲージ満タンで板を持つと壊れると分かる
+//   calm    ：またゲージが8割たまって悩んでいるキャラにズーム。「Cキーを押してくれ、頼む」
+//   thanks  ：叫んでスッキリ。お礼を言ってカメラが引く
+//   grab    ：板に近づいて掴む（今度は壊れない）
+//   throw   ：投げて黄色い予定地に入れる
+//   parry   ：落ちてくる小隕石を叫びで割る
+//   done    ：本番へ
+// チュートリアル中は時間が止まり、ゲージも勝手には溜まらない
+// =====================================================
+let tutorial = null;
+const TUT_WALL = 4; // チュートリアルの壁は4枚で完成
+// 場面ごとのキャラクターのセリフ
+const TUT_TEXT = {
+  full:   'もう限界だ…',
+  pick:   'あの板を…',
+  broke:  'あっ…ぶっ壊しちゃった',
+  calm:   'Cキーを押してくれ、頼む',
+  thanks: 'ふぅ…スッキリした。ありがとう',
+  grab:   '今度は壊さないぞ',
+  line:   'あの黄色い所まで運ぶぞ',
+  blown:  'なんてパワーだ！近づけない！！！',
+  throw:  'ここより手前から投げるしか無いな',
+  nice:   'よし！',
+  look:   'あれを見てくれ、隕石だ',
+  ouch:   'いてえ！！！',
+  parry:  'Cキーで吹き出しをぶつけるんだ！',
+  retry:  'もう1回！',
+  treasure: 'もしかしたら中から良いものが出るかもな！',
+  rest:   'この調子で残りも投げ入れるぞ！',
+  final:  'よくやったここからが本番だ！',
+};
+
+function startTutorial() {
+  tutorial = { step: '', t: 0, zoom: 1, look: 0, lookTarget: new THREE.Vector3(), parry: stats.parry, broken: stats.broken };
+  document.body.classList.add('tutorial');
+  smallTimer = 1e9;  // 小隕石は勝手に降らない
+  meteor.visible = false; // 顔面隕石は本番までのお楽しみ。チュートリアルでは見せない
+  // 板は、赤い線より手前のステージの四隅に1枚ずつだけ。残りは隠す
+  const nearZ = BLAST_LINE_Z + 2, farZ = NEAR_Z - 2, sideX = HALF_W - 2;
+  const corners = [[-sideX, nearZ], [sideX, nearZ], [-sideX, farZ], [sideX, farZ]];
+  rolls.forEach((r, i) => {
+    if (i < corners.length) {
+      r.home = new THREE.Vector3(corners[i][0], 0.15, corners[i][1]); // 壊れたらここに戻ってくる
+      r.mesh.position.copy(r.home);
+      r.mesh.rotation.set(0, 0, 0);
+    } else if (i === corners.length) {
+      // 「もう限界だ…」の時に、目の前に1枚。壊したらそれっきり（戻ってこない）
+      r.tutOnce = true;
+      // 寄りのカメラ（正面から）に映る位置：すぐ後ろの斜め横
+      r.mesh.position.set(player.position.x - 1.2, 0.15, player.position.z + 3);
+      r.mesh.rotation.set(0, 0, 0);
+    } else {
+      r.state = 'hidden';
+      r.mesh.visible = false;
+    }
+  });
+  // チュートリアルの壁は下の段の4枚だけ。上の段の枠は隠す
+  slotMarkers.forEach((m, i) => { if (i >= TUT_WALL) m.visible = false; });
+  // 床に東西南北の矢印と WASD を描く
+  for (const m of makeFloorKeys()) scene.add(m);
+  setTutStep('full');
+}
+
+// 床に描く「矢印＋キーの文字」（白）
+function makeKeyMark(letter, dir) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.translate(128, 128);
+  g.fillStyle = '#fff';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  // 矢印（上向きに描いて、向きに合わせて回す）
+  g.save();
+  g.rotate(dir);
+  g.translate(0, -62);
+  g.beginPath();
+  g.moveTo(0, -48); g.lineTo(40, 0); g.lineTo(14, 0); g.lineTo(14, 40);
+  g.lineTo(-14, 40); g.lineTo(-14, 0); g.lineTo(-40, 0); g.closePath();
+  g.fill();
+  g.restore();
+  // 文字（矢印の反対側に置く）
+  g.font = 'bold 96px sans-serif';
+  g.fillText(letter, Math.sin(dir) * -40, Math.cos(dir) * 40);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(3, 3),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.85, depthWrite: false })
+  );
+  mesh.rotation.x = -Math.PI / 2; // 床に寝かせる（絵の上が奥＝画面の上）
+  return mesh;
+}
+function makeFloorKeys() {
+  const midZ = (BLAST_LINE_Z + NEAR_Z) / 2;
+  const marks = [
+    ['W', 0, 0, BLAST_LINE_Z + 3],           // 北（奥）
+    ['S', Math.PI, 0, NEAR_Z - 2.5],         // 南（手前）
+    ['D', Math.PI / 2, HALF_W - 3.5, midZ],  // 東（右）
+    ['A', -Math.PI / 2, -HALF_W + 3.5, midZ] // 西（左）
+  ];
+  const meshes = [];
+  for (const [letter, dir, x, z] of marks) {
+    const m = makeKeyMark(letter, dir);
+    m.position.set(x, 0.02, z);
+    meshes.push(m);
+    // 「に」を中央側に足す（「W に 移動」と読めるように）
+    const ni = makeFloorText('に', 1.4);
+    ni.position.set(x - Math.sin(dir) * 2.1, 0.02, z + Math.cos(dir) * 2.1);
+    meshes.push(ni);
+  }
+  // 真ん中に「移動」
+  const center = makeFloorText('移動', 2.6);
+  center.position.set(0, 0.02, midZ);
+  meshes.push(center);
+  return meshes;
+}
+
+// 床に描く白い文字（size：だいたいの大きさ）
+function makeFloorText(text, size) {
+  const c = document.createElement('canvas');
+  c.width = 128 * text.length; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = 'bold 100px sans-serif';
+  g.fillText(text, c.width / 2, 68);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(size * text.length, size), // 文字数ぶん横に長く
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.85, depthWrite: false })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  return mesh;
+}
+function setTutStep(step) {
+  tutorial.step = step;
+  tutorial.t = 0;
+  tutorial.said2 = false;
+  document.getElementById('tutBubble').textContent = TUT_TEXT[step];
+  if (step === 'full') urge = 100;                     // 満タン（チュートリアル中は勝手に増減しない）
+  if (step === 'calm') urge = 80;                      // 8割で固定
+  // 小隕石を1個降らせる（チュートリアル用にゆっくり）
+  const dropSmall = (fall) => {
+    spawnSmall(player.position.clone());
+    smalls[smalls.length - 1].fall = fall;
+  };
+  if (step === 'look') dropSmall(3.5);                        // カメラで見せる隕石（これには当たる）
+  if (step === 'parry' || step === 'retry') dropSmall(CONFIG.smallFallTime * 1.8); // 練習用はゆっくり
+  if (step === 'parry' || step === 'retry') urge = Math.max(urge, 60); // 叫べるようにゲージを用意しておく
+}
+function endTutorial() { // 本番へ（タイトルを飛ばして、3・2・1 のカウントダウンから始まる）
+  sessionStorage.setItem('countdown', '1');
+  retry();
+}
+addEventListener('keydown', e => { if (e.code === 'Escape' && tutorial) endTutorial(); });
+
+// ズームしている場面では動けない
+const tutLock = () => tutorial && (
+  (tutorial.step === 'full' && tutorial.t < 2.5) || tutorial.step === 'broke' || tutorial.step === 'look' ||
+  tutorial.step === 'calm' || tutorial.step === 'thanks' ||
+  tutorial.step === 'nice' || // 「よし！」「ところで…」の間も動けない
+  tutorial.step === 'treasure'); // パリィ成功後「良いものが出るかも」の間も動けない
+
+function updateTutorial(dt) {
+  const tu = tutorial;
+  tu.t += dt;
+  // カメラのズーム：悩んでいる場面で寄って、話が済んだら引く
+  const zoomWant =
+    (tu.step === 'full' && tu.t < 2.2) || tu.step === 'calm' || (tu.step === 'thanks' && tu.t < 1.6) ? 1 : 0;
+  tu.zoom += (zoomWant - tu.zoom) * (1 - Math.exp(-2.5 * dt));
+  // 「あれを見てくれ」：カメラを切り替えて、空の小隕石を見上げる
+  tu.look += ((tu.step === 'look' ? 1 : 0) - tu.look) * (1 - Math.exp(-5 * dt));
+  if (smalls.length) tu.lookTarget.copy(smalls[0].mesh.position);
+  // 悩んでいる間はもじもじ揺れる
+  // 満タンの時はもっと激しく揺れる
+  const squirm = tu.step === 'full' || tu.step === 'pick' ? 2 : tu.step === 'calm' && !calming ? 1 : 0;
+  body.rotation.z = squirm ? Math.sin(tu.t * 14 * squirm) * 0.12 * squirm : 0;
+  head.position.x = squirm ? Math.sin(tu.t * 14 * squirm + 0.5) * 0.12 * squirm : 0;
+
+  switch (tu.step) {
+    case 'full':
+      if (tu.t > 2.5) setTutStep('pick');
+      break;
+    case 'pick':
+      if (stats.broken > tu.broken) setTutStep('broke'); // 拾った瞬間に壊した
+      break;
+    case 'broke':
+      if (tu.t > 3) setTutStep('calm');
+      break;
+    case 'calm':
+      if (urge <= 0) setTutStep('thanks');
+      break;
+    case 'thanks':
+      if (tu.t > 3) setTutStep('grab');
+      break;
+    case 'grab':
+      if (held) setTutStep('line');
+      break;
+    case 'line':
+      if (ragdoll) setTutStep('blown'); // 赤い線を越えて吹っ飛ばされた
+      break;
+    case 'blown':
+      if (!ragdoll && tu.t > 2) setTutStep('throw'); // 起き上がって少ししたら
+      break;
+    case 'throw':
+      // 少ししたら次のセリフ
+      if (tu.t > 2.5 && !tu.said2) {
+        tu.said2 = true;
+        document.getElementById('tutBubble').textContent = 'スペースを長押し、タイミングよく離すんだ！';
+      }
+      if (placedCount >= 1) setTutStep('nice');
+      break;
+    case 'nice':
+      if (tu.t > 1.5 && !tu.said2) {
+        tu.said2 = true;
+        document.getElementById('tutBubble').textContent = 'ところでこんなことをしている理由だが…';
+      }
+      if (tu.t > 4.2) setTutStep('look');
+      break;
+    case 'look':
+      if (!smalls.length) setTutStep('ouch'); // 見とれているうちに当たる
+      break;
+    case 'ouch':
+      if (!ragdoll && tu.t > 1) setTutStep('parry'); // 起き上がったら、パリィの練習
+      break;
+    case 'parry':
+    case 'retry':
+      if (stats.parry > tu.parry) { setTutStep('treasure'); break; }
+      if (!smalls.length && tu.t > 0.5) setTutStep('retry'); // 当たっちゃった → もう1回
+      break;
+    case 'treasure':
+      if (tu.t > 3.5) setTutStep('rest');
+      break;
+    case 'rest':
+      if (placedCount >= TUT_WALL) setTutStep('final'); // チュートリアルの壁（4枚）が完成
+      break;
+    case 'final':
+      if (tu.t > 3) endTutorial();
+      break;
+  }
+
+  // セリフのふきだしを頭の上に出す
+  const bubble = document.getElementById('tutBubble');
+  const p = player.position.clone().setY(2.3).project(camera);
+  const showSay = !calming && // 叫んでいる間は「ウオオオ！」と重なるので出さない
+(!ragdoll || tu.step === 'blown' || tu.step === 'ouch'); // 吹っ飛びながら叫ぶ
+  bubble.style.display = showSay && p.z < 1 && bubble.textContent ? 'block' : 'none'; // セリフが空なら出さない
+  bubble.style.left = ((p.x + 1) / 2 * innerWidth) + 'px';
+  bubble.style.top = ((1 - p.y) / 2 * innerHeight - 8) + 'px';
+}
+
+// カメラをキャラクターに寄せる（zoom 1 = 顔のアップ）
+function applyTutorialZoom(camTarget) {
+  // 小隕石を見上げるカメラ（主人公の後ろ下から）
+  const l = tutorial.look * tutorial.look * (3 - 2 * tutorial.look);
+  if (l > 0.001) {
+    // 主人公の頭と隕石が両方入るように、少し後ろから、その間あたりを見る
+    camera.position.lerp(player.position.clone().add(new THREE.Vector3(1.8, 1.2, 8)), l);
+    const head = player.position.clone().setY(1.6);
+    camTarget.lerp(head.lerp(tutorial.lookTarget, 0.42), l);
+    camera.fov = THREE.MathUtils.lerp(camera.fov, 60, l);
+    camera.updateProjectionMatrix();
+  }
+  const z = tutorial.zoom * tutorial.zoom * (3 - 2 * tutorial.zoom);
+  if (z <= 0.001) return;
+  // 正面から顔を見る。叫んだ時の「うおおお」のふきだし（頭の上）まで入る距離
+  const closePos = player.position.clone().add(new THREE.Vector3(1.4, 2.4, -6.6));
+  const closeLook = player.position.clone().add(new THREE.Vector3(0, 2.2, 0));
+  camera.position.lerp(closePos, z);
+  camTarget.lerp(closeLook, z);
+  camera.fov = THREE.MathUtils.lerp(camera.fov, 45, z);
+  camera.updateProjectionMatrix();
+}
+
+// 「もう1回」はタイトルを飛ばしてすぐ始める（待ち時間を減らす）
+if (sessionStorage.getItem('skipTitle')) {
+  sessionStorage.removeItem('skipTitle');
+  titleStep = 'done';
+  document.getElementById('title').style.display = 'none';
+  document.body.classList.remove('on-title');
+  started = true;
+  stageBgmPending = true; // 読み込み直した直後は音が鳴らせないので、最初のキー入力で流す
+}
+
+// チュートリアルから来た時は、3・2・1 のカウントダウンをしてから始める（その間は止まっている）
+let countdown = 0;
+let countShown = 0;
+if (sessionStorage.getItem('countdown')) {
+  sessionStorage.removeItem('countdown');
+  countdown = 3;
+}
+function updateCountdown(dt) {
+  countdown -= dt;
+  const el = document.getElementById('countdown');
+  const n = Math.ceil(countdown);
+  if (countdown <= 0) { el.style.display = 'none'; keys.clear(); return; }
+  el.style.display = 'flex';
+  if (n !== countShown) { countShown = n; el.innerHTML = `<span>${n}</span>`; } // 数字が変わるたびにポンと出す
+}
+
+// =====================================================
+// もう1回／ゲームオーバー
+// =====================================================
+function retry() { // もう1回（今は単純に読み込み直し。タイトルは飛ばす）
+  sessionStorage.setItem('skipTitle', '1');
+  location.reload();
+}
+document.getElementById('retry').addEventListener('click', () => location.reload()); // ゲームオーバー → タイトルへ
+
+// 時間切れ：画面が乱れて、クラッシュ風のダイアログが出る
+function crash() {
+  gameOver = true;
+  aiming = false;
+  reticle.visible = false;
+  stopBgm(); // 曲もブツッと止まる（クラッシュした感じ）
+  renderer.domElement.classList.add('glitch');
+  setTimeout(() => {
+    renderer.domElement.classList.remove('glitch');
+    renderer.domElement.style.filter = 'grayscale(1) brightness(.6)'; // 固まった感じ
+    document.getElementById('crash').style.display = 'flex';
+  }, 600);
+}
+
+// =====================================================
+// ゲームオーバー演出
+//   1. 隕石が空から降りてきて、壁の向こうに着地（飛行機の着陸みたいに）
+//   2. 地面をえぐりながら滑走して突っ込んでくる。通った所は地面も板もキャラも全部バラバラ
+//   3. 大爆発が何度も起きる
+//   4. クラッシュ画面
+// =====================================================
+const METEOR_R = 13;  // 隕石の半径（スプライトの大きさの半分）
+const flyers = [];    // バラバラになって飛んでいく物
+const booms = [];     // 爆発の火の玉
+const boomGeo = new THREE.SphereGeometry(1, 16, 12);
+const tileGeo = new THREE.BoxGeometry(1.96, 0.5, 1.96);
+
+// 画面を一瞬白く光らせる（眩しいので今は使わない。CONFIG.screenFlash を true にすると光る）
+function flashScreen(strength = 0.8) {
+  if (!CONFIG.screenFlash) return;
+  const f = document.getElementById('flash');
+  f.style.transition = 'none';
+  f.style.opacity = strength;
+  requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; });
+}
+
+// 爆発（火の玉がふくらんで消える＋破片＋揺れ）
+function boom(pos, size = 6, flash = 0.35) {
+  const m = new THREE.Mesh(boomGeo, new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true }));
+  m.position.copy(pos);
+  scene.add(m);
+  booms.push({ mesh: m, t: 0, size });
+  spawnDebris(pos, 0xff7043, 12, size * 2, { size: 2.5, up: 1.6, groundY: -80, life: 1.4 });
+  spawnDebris(pos, 0xffd54a, 6, size * 2.5, { size: 1.5, up: 2, groundY: -80, life: 1.0 });
+  spawnDebris(pos, 0x555555, 6, size * 1.5, { size: 3.5, up: 1.2, groundY: -80, life: 1.8 });
+  shake = Math.max(shake, 0.4);
+  if (flash > 0) flashScreen(flash);
+}
+
+// 物をバラバラにして飛ばす（隕石が通った時）
+function addFlyer(obj, power = 1) {
+  const dir = Math.sign(obj.position.x || (Math.random() - 0.5)); // 左右に散る
+  flyers.push({
+    obj,
+    vel: new THREE.Vector3(
+      dir * (2 + Math.random() * 8) * power,
+      (8 + Math.random() * 16) * power,
+      (10 + Math.random() * 18) * power        // 隕石の進む方向（手前）へ
+    ),
+    spin: new THREE.Vector3(Math.random() * 12 - 6, Math.random() * 12 - 6, Math.random() * 12 - 6),
+  });
+}
+
+function shatter(target) {
+  const o = target.obj;
+  if (target.kind === 'hide') { o.visible = false; return; }
+  if (target.kind === 'tile') {
+    // 地面がえぐれて、土のかたまりが飛ぶ
+    addFlyer(o, 0.8);
+    if (Math.random() < 0.3) spawnDebris(o.position, 0x6d4c41, 4, 8, { size: 2.5, up: 1.4, groundY: -80, life: 1.5 });
+    return;
+  }
+  if (target.kind === 'player') {
+    // キャラクターもバラバラ（胴体・頭・鼻が別々に飛ぶ）
+    player.visible = false;
+    for (const part of [body, head, nose]) {
+      const m = new THREE.Mesh(part.geometry, part.material);
+      m.position.copy(player.position).add(part.position);
+      scene.add(m);
+      addFlyer(m, 1.3);
+    }
+    spawnDebris(player.position, 0x4fc3f7, 14, 12, { size: 1.5, up: 1.5, groundY: -80, life: 1.5 });
+    return;
+  }
+  // 板・枠・アイテムなど：本体が飛んで、白い破片も散る
+  addFlyer(o, 1.1);
+  spawnDebris(o.position, 0xf5f5f5, 6, 10, { size: 1.3, up: 1.4, groundY: -80, life: 1.3 });
+}
+
+function startEnding() {
+  stopAiming();
+  calming = false;
+  shout.visible = false;
+  stopBgm(); // 曲がブツッと止まる
+  document.getElementById('hud').classList.add('aiming');
+
+  // 地面をタイルに分ける（隕石が通った所がえぐれて飛ぶように）
+  floor.visible = false;
+  const tiles = [];
+  for (let x = -HALF_W + 1; x < HALF_W; x += 2) {
+    for (let z = -HALF_D + 1; z < NEAR_Z; z += 2) {
+      const t = new THREE.Mesh(tileGeo, floor.material);
+      t.position.set(x, -0.25, z);
+      t.receiveShadow = true;
+      scene.add(t);
+      tiles.push(t);
+    }
+  }
+  for (const s of smalls) s.shadow.visible = false;
+
+  // 隕石が通ったら壊れる物の一覧
+  const targets = [
+    ...tiles.map(o => ({ obj: o, kind: 'tile' })),
+    ...rolls.filter(r => r.mesh.visible).map(r => ({ obj: r.mesh, kind: 'roll' })),
+    ...slotMarkers.map(o => ({ obj: o, kind: 'roll' })),
+    ...items.map(it => ({ obj: it.mesh, kind: 'roll' })),
+    ...smalls.map(s => ({ obj: s.mesh, kind: 'roll' })),
+    { obj: player, kind: 'player' },
+    { obj: wallZone, kind: 'hide' },
+    { obj: blastLine, kind: 'hide' },
+  ];
+
+  ending = {
+    t: 0,
+    from: meteor.position.clone(),
+    touch: new THREE.Vector3(0, METEOR_R, -HALF_D - 10), // 壁の向こうに着地
+    slideEndZ: HALF_D + 40,
+    targets,
+    boomTimer: 0,
+    touched: false,
+    // カメラは最初、主人公の後ろから突っ込んでくる隕石を見る
+    camPos: new THREE.Vector3(player.position.x + 1.2, 3.2, player.position.z + 4.5),
+    wide: false,
+  };
+}
+
+function updateEnding(dt) {
+  const e = ending;
+  e.t += dt;
+  const D = CONFIG.endDescend, S = CONFIG.endSlide, X = CONFIG.endExplode;
+
+  if (e.t < D) {
+    // 1. 空から降りてきて着地（だんだん地面に近づく）
+    const k = e.t / D;
+    meteor.position.lerpVectors(e.from, e.touch, k * k);
+    meteor.material.rotation += dt * 2;
+  } else if (e.t < D + S) {
+    if (!e.touched) {
+      // 着地の瞬間
+      e.touched = true;
+      hitstop = 0.1;
+      shake = 0.8;
+      flashScreen(0.9);
+      boom(e.touch.clone().setY(2), 10);
+    }
+    // 2. 地面をえぐりながら滑走
+    const k = (e.t - D) / S;
+    meteor.position.set(
+      Math.sin(e.t * 9) * 0.6,                        // 少しぐらぐら
+      METEOR_R - 1.5 + Math.sin(e.t * 31) * 0.4,      // 地面にめり込みながら
+      THREE.MathUtils.lerp(e.touch.z, e.slideEndZ, k)
+    );
+    meteor.material.rotation += dt * 14; // 顔がゴロゴロ回る
+    shake = Math.max(shake, 0.25);
+    // えぐれた土が前に噴き上がる
+    spawnDebris(new THREE.Vector3((Math.random() - 0.5) * 16, 0.5, meteor.position.z + METEOR_R * 0.6),
+      0x6d4c41, 3, 12, { size: 2, up: 1.8, groundY: -80, life: 1.2 });
+    // 通り道で時々爆発
+    e.boomTimer -= dt;
+    if (e.boomTimer <= 0) {
+      e.boomTimer = 0.3;
+      boom(new THREE.Vector3((Math.random() - 0.5) * 18, 1, meteor.position.z - 4), 5 + Math.random() * 3, 0.15);
+    }
+    // 隕石の前の端より奥にある物は、全部バラバラ
+    const front = meteor.position.z + METEOR_R * 0.7;
+    for (let i = e.targets.length - 1; i >= 0; i--) {
+      if (e.targets[i].obj.position.z < front) {
+        shatter(e.targets[i]);
+        e.targets.splice(i, 1);
+      }
+    }
+  } else if (e.t < D + S + X) {
+    // 3. 大爆発の連続
+    meteor.visible = false;
+    e.boomTimer -= dt;
+    if (e.boomTimer <= 0) {
+      e.boomTimer = CONFIG.endExplodeEvery;
+      boom(new THREE.Vector3((Math.random() - 0.5) * 24, Math.random() * 6, (Math.random() - 0.5) * 30),
+        9 + Math.random() * 9, Math.random() < 0.3 ? 0.25 : 0); // 大きい爆発。白く光るのは時々だけ
+    }
+  } else {
+    // 4. クラッシュ画面
+    crash();
+    return;
+  }
+
+  // 飛んでいく物・爆発・破片
+  for (let i = flyers.length - 1; i >= 0; i--) {
+    const f = flyers[i];
+    f.vel.y -= CONFIG.gravity * 0.45 * dt; // ゆっくり落ちて、バラバラの様子が長く見えるように
+    f.obj.position.addScaledVector(f.vel, dt);
+    f.obj.rotation.x += f.spin.x * dt; f.obj.rotation.y += f.spin.y * dt; f.obj.rotation.z += f.spin.z * dt;
+    if (f.obj.position.y < -60) { scene.remove(f.obj); flyers.splice(i, 1); }
+  }
+  for (let i = booms.length - 1; i >= 0; i--) {
+    const b = booms[i];
+    b.t += dt / 0.5;
+    b.mesh.scale.setScalar(0.5 + b.t * b.size);
+    b.mesh.material.opacity = 1 - b.t;
+    b.mesh.material.color.setHSL(0.1 - b.t * 0.1, 1, 0.6 - b.t * 0.3); // 黄色 → 赤 → 暗く
+    if (b.t >= 1) { scene.remove(b.mesh); booms.splice(i, 1); }
+  }
+  updateDebris(dt);
+  updateRings(dt);
+
+  // カメラ：最初は主人公の後ろから、迫ってくる隕石を見る。隕石が目の前に来たら引いた視点に切り替え
+  if (!e.wide && meteor.position.z + METEOR_R > e.camPos.z - 1) e.wide = true;
+  if (!e.wide) {
+    camera.position.copy(e.camPos);
+    camera.fov = CONFIG.aimFov;
+    camera.updateProjectionMatrix();
+    camera.lookAt(meteor.position.x, Math.min(meteor.position.y, 8), meteor.position.z);
+  } else {
+    camera.position.set(16, 18, 26);
+    camera.fov = 65;
+    camera.updateProjectionMatrix();
+    camera.lookAt(0, 3, 0);
+  }
+  if (shake > 0) {
+    shake -= dt;
+    camera.position.x += (Math.random() - 0.5) * 0.9;
+    camera.position.y += (Math.random() - 0.5) * 0.9;
+  }
+}
+
+// =====================================================
+// 毎フレームの処理
+// =====================================================
+// =====================================================
+// クリア演出
+//   1. カメラが壁の後ろに回る
+//   2. 顔面隕石が壁に突っ込んでくる
+//   3. 壁にぶつかって顔がつぶれ、空の彼方へ跳ね返されていく
+//   4. クリア画面（成績とスタッフロール）
+// =====================================================
+function startClear() {
+  cleared = true;
+  stopAiming();
+  calming = false;
+  shout.visible = false;
+  fadeOutBgm(1.5);
+  document.getElementById('hud').classList.add('aiming');
+  for (const s of smalls) { s.mesh.visible = false; s.shadow.visible = false; }
+  const wallZ = wallZone.position.z;
+  clearing = {
+    t: 0,
+    from: meteor.position.clone(),
+    hit: new THREE.Vector3(0, METEOR_R - 1, wallZ - METEOR_R - 0.5), // 顔が壁にぶつかる位置
+    away: new THREE.Vector3(40, 140, -260),                          // 跳ね返されて飛んでいく先
+    hitDone: false,
+    shown: false,
+    camFrom: camera.position.clone(),
+    camPos: new THREE.Vector3(9, 4.5, wallZ + 16), // （スタッフロールは画面の左寄りに映る）
+    camLook: new THREE.Vector3(0, 7, wallZ - 10),
+  };
+}
+
+// --- 壁がスタッフロールに進化する演出用
+// ふんわりした丸い光（真ん中が明るく、外へ行くほど透明）
+function makeGlowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grad.addColorStop(0, 'rgba(255,248,225,1)');
+  grad.addColorStop(0.4, 'rgba(255,236,180,.55)');
+  grad.addColorStop(1, 'rgba(255,220,150,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: makeGlowTexture(), transparent: true, depthWrite: false, opacity: 0,
+}));
+glow.visible = false;
+scene.add(glow);
+
+// 進化したあとの大きなスタッフロール（クレジットが下から上へ流れ続ける板）
+function makeStaffRollTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 1024;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0d1030';
+  g.fillRect(0, 0, 512, 1024);
+  g.fillStyle = '#fff6dc';
+  g.textAlign = 'center';
+  g.font = 'bold 46px sans-serif';
+  g.fillText('STAFF', 256, 110);
+  g.font = '34px sans-serif';
+  CREDITS.forEach((t, i) => {
+    const [role, name] = t.split(/\s{2,}/);
+    g.globalAlpha = 0.7;
+    g.fillText(role, 256, 210 + i * 100);
+    g.globalAlpha = 1;
+    g.fillText(name ?? '', 256, 250 + i * 100);
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapT = THREE.RepeatWrapping; // 下から上へぐるぐる流れる
+  tex.repeat.set(1, 0.6);           // 一度に見えるのは6割くらい
+  return tex;
+}
+const staffRollTex = makeStaffRollTexture();
+const staffRoll = new THREE.Group();
+{
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(11, 8), new THREE.MeshBasicMaterial({ map: staffRollTex }));
+  staffRoll.add(screen);
+  // 金色のふち
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffd54a, emissive: 0xffb300, emissiveIntensity: 0.4 });
+  for (const [w, h, x, y] of [[11.6, 0.3, 0, 4.15], [11.6, 0.3, 0, -4.15], [0.3, 8.6, -5.65, 0], [0.3, 8.6, 5.65, 0]]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.3), gold);
+    bar.position.set(x, y, 0);
+    staffRoll.add(bar);
+  }
+}
+staffRoll.visible = false;
+scene.add(staffRoll);
+
+const CLEAR_EVOLVE = 3.4;     // 壁が光ってスタッフロールに進化するまでの時間
+const CLEAR_RUSH_START = CLEAR_EVOLVE + 0.8; // そのあと少し間をおいて、隕石が突っ込んでくる
+const CLEAR_RUSH = 0.9;       // 突っ込んでくる時間
+const CLEAR_BOUNCE = 1.8;     // 跳ね返されて見えなくなるまで
+
+function updateClear(dt) {
+  const c = clearing;
+  c.t += dt;
+  const hitAt = CLEAR_RUSH_START + CLEAR_RUSH;
+
+  // カメラ：壁の後ろ（主人公側）に回り込んで、壁と空を見る。画面が出たあとはゆっくり横に流れる
+  const k = Math.min(1, c.t / 0.6);
+  const e = k * k * (3 - 2 * k);
+  camera.position.lerpVectors(c.camFrom, c.camPos, e);
+  // クリア画面が出たら、カメラを右へ向けてスタッフロールを画面の左側に寄せる（右側にクリア画面）
+  if (c.shown) {
+    c.lookShift = Math.min(1, (c.lookShift ?? 0) + dt * 1.5);
+    const s = c.lookShift * c.lookShift * (3 - 2 * c.lookShift);
+    c.camLook.x = s * 5.5;
+    camera.position.x = 9 + s * 2 +Math.sin((c.t - hitAt) * 0.3) * 0.6; // ほんの少し揺れる
+  }
+  if (Math.abs(camera.fov - 70) > 0.01) { camera.fov = THREE.MathUtils.lerp(camera.fov, 70, e); camera.updateProjectionMatrix(); }
+
+  updateEvolve(c);
+
+  if (c.t < CLEAR_RUSH_START) {
+    // 隕石はまだ空でゆっくり回っている
+    meteor.material.rotation += dt * 0.5;
+  } else if (c.t < hitAt) {
+    // 壁めがけて突っ込んでくる（だんだん速く）
+    const r = (c.t - CLEAR_RUSH_START) / CLEAR_RUSH;
+    meteor.position.lerpVectors(c.from, c.hit, r * r);
+    meteor.material.rotation += dt * 3;
+  } else {
+    if (!c.hitDone) {
+      // ぶつかった瞬間：顔がつぶれる・止まる・揺れる
+      c.hitDone = true;
+      hitstop = 0.15;
+      shake = 0.6;
+      meteor.material.rotation = 0;
+      spawnRing(new THREE.Vector3(0, 0.1, wallZone.position.z), 0xffd54a, 6);
+      for (let i = 0; i < 8; i++) // スタッフロールの裏から火花
+        spawnDebris(new THREE.Vector3((i - 3.5) * 1.4, 1 + (i % 3) * 2, wallZone.position.z - 0.5), 0xffd54a, 4, 6);
+    }
+    const b = (c.t - hitAt) / CLEAR_BOUNCE;
+    if (b < 1) {
+      // つぶれた顔が元に戻りながら、空の彼方へ跳ね返される
+      const squash = Math.max(0, 1 - b * 4); // 0.25秒で元の形に
+      meteor.scale.set(26 * (1 + 0.5 * squash), 26 * (1 - 0.45 * squash), 1);
+      const fly = b * b;
+      meteor.position.lerpVectors(c.hit, c.away, fly);
+      meteor.material.rotation -= dt * 12; // 回りながら飛んでいく
+    } else {
+      meteor.visible = false;
+      if (!c.shown) showClearScreen();
+    }
+  }
+
+  if (shake > 0) {
+    shake -= dt;
+    camera.position.x += (Math.random() - 0.5) * 0.5;
+    camera.position.y += (Math.random() - 0.5) * 0.5;
+  }
+  camera.lookAt(c.camLook);
+  updateDebris(dt);
+  updateRings(dt);
+}
+
+// 壁 → 光 → スタッフロール
+//   0.5〜2.4秒：真ん中の板から順に、外側へ向かってやさしく光り出す
+//   1.6〜2.8秒：光の玉がふくらんで、壁全体を包みこむ
+//   2.8秒：包まれている間に、壁がスタッフロールに入れ替わる
+//   2.8〜3.4秒：光が引いていくと、スタッフロールが現れる
+function updateEvolve(c) {
+  const t = c.t;
+  const wallZ = wallZone.position.z;
+  const center = new THREE.Vector3(0, 1.2, wallZ + 0.6);
+
+  // 板が真ん中から順に光る
+  if (!c.evolved) {
+    for (const r of rolls) {
+      if (r.state !== 'wall') continue;
+      const d = Math.abs(r.mesh.position.x) / 4.2;                 // 真ん中 0 〜 端 1
+      const glowK = THREE.MathUtils.clamp((t - 0.5 - d * 1.2) / 0.7, 0, 1);
+      for (const m of r.mesh.material) { m.emissive.set(0xfff0c8); m.emissiveIntensity = glowK * 0.9; }
+    }
+  }
+
+  // 光の玉：ふくらんで包みこみ、そのあと引いていく
+  const grow = THREE.MathUtils.clamp((t - 0.6) / 2.2, 0, 1);    // 0.6〜2.8秒でふくらむ
+  const fade = THREE.MathUtils.clamp((t - 2.8) / 0.8, 0, 1);    // 2.8〜3.6秒で消える
+  glow.visible = t > 0.6 && fade < 1;
+  glow.position.copy(center);
+  const ease = grow * grow * (3 - 2 * grow);
+  glow.scale.setScalar(1 + ease * 22 + Math.sin(t * 3) * 0.4);    // ゆっくり呼吸するように
+  glow.material.opacity = Math.min(0.9, ease * 1.1) * (1 - fade);
+
+  // 光に包まれている間に入れ替わる
+  if (!c.evolved && t >= 2.8) {
+    c.evolved = true;
+    for (const r of rolls) if (r.state === 'wall') r.mesh.visible = false;
+    for (const m of slotMarkers) m.visible = false;
+    wallZone.visible = false;
+    staffRoll.visible = true;
+    staffRoll.position.set(0, 4.3, wallZ);
+  }
+  if (c.evolved) {
+    // 少し小さい所からふわっと大きくなって、ゆらゆら浮かぶ
+    const s = Math.min(1, 0.85 + (t - 2.8) * 0.4);
+    staffRoll.scale.setScalar(s);
+    staffRoll.position.y = 4.3 + Math.sin(t * 1.5) * 0.12;
+    staffRollTex.offset.y = 0.4 - (t - 2.8) * 0.06; // クレジットが下から上へ流れる（最初は STAFF の文字から）
+  }
+}
+
+function showClearScreen() {
+  clearing.shown = true;
+  const used = CONFIG.timeLimit - timeLeft;
+  document.getElementById('clearStats').innerHTML =
+    `<span>クリアタイム</span><b>${used.toFixed(1)} 秒</b>` +
+    `<span>残り時間</span><b>${timeLeft.toFixed(1)} 秒</b>` +
+    `<span>パリィ</span><b>${stats.parry} 回</b>` +
+    `<span>我慢できずに壊した板</span><b>${stats.broken} 枚</b>`;
+  document.getElementById('clear').style.display = 'flex';
+  for (const id of ['hud', 'urge', 'timer']) document.getElementById(id).style.display = 'none'; // ゲーム中の表示は隠す
+  if (BGM_FILES.clear) playBgm('clear').catch(err => console.warn('クリアの曲を読み込めませんでした', err));
+}
+function goTitle() { location.reload(); } // 読み込み直すとタイトル画面から
+document.getElementById('clearRetry').addEventListener('click', retry);
+document.getElementById('clearTitle').addEventListener('click', goTitle);
+
+const clock = new THREE.Clock();
+
+function update(dt) {
+  if (cleared || gameOver) return; // 終わったら止める
+
+  // --- 制限時間と隕石の接近
+  if (!tutorial) timeLeft = Math.max(0, timeLeft - dt); // チュートリアル中は時間が止まる
+  else updateTutorial(dt);
+  const progress = 1 - timeLeft / CONFIG.timeLimit; // 0 → 1
+  meteor.position.lerpVectors(METEOR_START, METEOR_END, progress);
+  // 最後の1秒：隕石が主人公めがけて落ちてくる
+  meteor.material.rotation += dt * 0.5; // 顔がゆっくり回る
+  const timerEl = document.getElementById('timer');
+  timerEl.textContent = Math.ceil(timeLeft);
+  timerEl.classList.toggle('hurry', timeLeft <= 10);
+  if (timeLeft <= 0) { startEnding(); return; } // 時間切れ → ゲームオーバー演出へ
+
+  // --- アイテム効果の残り時間
+  // 板を構えている間（ピッチングマシンの見届け中も）は変身時間を減らさない
+  const buffDt = aiming || watchRoll ? 0 : dt;
+  buffs.speed = Math.max(0, buffs.speed - buffDt);
+  buffs.aim = Math.max(0, buffs.aim - buffDt);
+
+  // --- 赤い線を越えて予定地に近づきすぎたら吹っ飛ぶ（手前 = +z へ）
+  if (!ragdoll && player.position.z < BLAST_LINE_Z) {
+    const dir = new THREE.Vector3((Math.random() - 0.5) * 0.3, 0, 1);
+    launchPlayer(dir, CONFIG.blastPower, CONFIG.blastUp, CONFIG.getUpTime);
+  }
+
+  // --- 落ち着く（C 長押し）：立ち止まって叫ぶ。ゲージを使い、0 になるまで叫べる。
+  //     板を持ったままでもOK。狙い中なら狙いをやめる。吹っ飛んで空中にいる間だけはできない。
+  //     ゲージ満タンのロック中はできない。
+  //     叫びのふきだしは当たり判定になっていて、小隕石に当てるとパリィ成功。
+  //     ゲージを使い切ると息切れ：しばらく叫べず、C をいったん離さないと再開できない。
+  const inAir = ragdoll && ragdoll.lying === 0;
+  breathless = Math.max(0, breathless - dt);
+  if (!down('KeyC')) needRelease = false;
+  calming = !inAir && !urgeLocked && urge > 0 && breathless <= 0 && !needRelease && down('KeyC')
+    && !(tutorial && tutorial.step === 'look'); // チュートリアルの「隕石だ」の場面では叫べない（一度当たってもらう）
+  if (calming && aiming) stopAiming();
+
+  // 叫んでいる見た目：体がブルブル震えて、ふきだしが出続ける
+  body.position.x = calming ? (Math.random() - 0.5) * 0.12 : 0;
+  shout.visible = calming;
+  shout.position.set(player.position.x, CONFIG.shoutY, player.position.z);
+
+  // --- ウズウズゲージ
+  if (calming) {
+    urge = Math.max(0, urge - CONFIG.calmRate * dt);
+    if (urge <= 0) {
+      // 使い切った → 息切れ
+      calming = false;
+      shout.visible = false;
+      body.position.x = 0;
+      breathless = CONFIG.shoutCooldown;
+      needRelease = true;
+    }
+  } else if (!urgeLocked && !tutorial) urge = Math.min(100, urge + CONFIG.urgeRate * dt); // チュートリアル中は溜まらない
+  if (urge >= 100) urgeLocked = true; // 満タン → ロック（落ち着けない・減らない）
+  if (urgeLocked && held) {
+    // 我慢の限界：次に持った板を壊しちゃう。壊したらスッキリしてロック解除
+    stopAiming();
+    breakHeld();
+    urge = 0;
+    urgeLocked = false;
+  }
+
+  // --- 狙い開始（持っている時だけ）。ピッチングマシン中はキーを押さなくても勝手に始まる
+  if (held && !aiming && !ragdoll && !calming && (down('Space') || buffs.aim > 0)) {
+    aiming = true;
+    aimDist = CONFIG.aimMin; // 足元から
+    aimDir = 1; // 最初は奥へ向かって動く
+    // 横や斜めを向いていても、投げるときは自動で正面（壁の方）を向く
+    facing.set(0, 0, -1);
+    player.rotation.y = 0;
+    // ハンマー投げの回転スタート
+    aimTime = 0;
+    spinAngle = 0;
+    spinSpeed = CONFIG.spinStart;
+  }
+
+  // --- 移動（狙っている間・吹っ飛び中・落ち着き中は動けない）
+  if (ragdoll) {
+    updateRagdoll(dt);
+  } else if (aiming && buffs.aim > 0) {
+    // ピッチングマシン：回らずに、予定地の真ん中を自動で狙って、少し溜めてから自動で発射
+    aimTime += dt;
+    player.rotation.y = 0;
+    reticle.position.set(wallZone.position.x, 0.02, wallZone.position.z);
+    reticleMat.color.set(0xff4081);
+    reticle.visible = true;
+    machine.position.z = Math.sin(aimTime * 60) * 0.03; // ガタガタ震える
+    if (aimTime >= CONFIG.machineDelay) {
+      machine.position.z = 0;
+      spawnRing(player.position, ITEM_COLORS.aim, 1.5);
+      watchRoll = held; // 着地するまで投げ視点のまま見届ける
+      throwHeld();
+    }
+  } else if (aiming) {
+    // ハンマー投げ：だんだん速く回る
+    aimTime += dt;
+    spinSpeed = Math.min(CONFIG.spinMax, CONFIG.spinStart + CONFIG.spinAccel * aimTime);
+    spinAngle += spinSpeed * dt;
+    player.rotation.y = spinAngle;
+
+    {
+      // 通常：レティクルが自動で奥⇔手前を往復し続ける。いいところで離して投げる
+      // 回転が速いほどレティクルも速く動く（クレッシェンド）
+      const spinRate = (spinSpeed - CONFIG.spinStart) / (CONFIG.spinMax - CONFIG.spinStart); // 0〜1
+      const aimSpeed = THREE.MathUtils.lerp(CONFIG.aimSpeedStart, CONFIG.aimSpeedMax, spinRate);
+      // 回転が速いほど遠くまで届く（振り幅が大きくなる）
+      const reach = THREE.MathUtils.lerp(CONFIG.aimMaxStart, CONFIG.aimMax, spinRate);
+      aimDist += aimDir * aimSpeed * dt;
+      if (aimDist >= reach) { aimDist = reach; aimDir = -1; } // 今届く一番奥で折り返す
+      if (aimDist <= CONFIG.aimMin) { aimDist = CONFIG.aimMin; aimDir = 1; }  // 手前の端で折り返す
+      reticleMat.color.set(0xff5252);
+    }
+    reticle.position.copy(player.position).addScaledVector(facing, aimDist);
+    reticle.position.y = 0.02;
+    reticle.visible = true;
+  }
+  moaiMoving = false;
+  if (!ragdoll && !aiming && !calming && !tutLock()) {
+    const move = new THREE.Vector3(
+      (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0),
+      0,
+      (down('KeyS', 'ArrowDown') ? 1 : 0) - (down('KeyW', 'ArrowUp') ? 1 : 0)
+    );
+    if (move.lengthSq() > 0) {
+      move.normalize();
+      facing.copy(move);
+      const speed = CONFIG.moveSpeed * (buffs.speed > 0 ? CONFIG.speedBoost : 1);
+      player.position.addScaledVector(move, speed * dt);
+      player.rotation.y = Math.atan2(-move.x, -move.z);
+      // モアイ中：ジェットで進んでいる間はウズウズゲージが減る（満タンのロック中は減らない）
+      if (buffs.speed > 0) {
+        moaiMoving = true;
+        if (!urgeLocked) urge = Math.max(0, urge - (CONFIG.moaiDrain + CONFIG.urgeRate) * dt); // 増える分も打ち消す
+      }
+    }
+  }
+  updateForm(dt);
+  player.position.x = THREE.MathUtils.clamp(player.position.x, -HALF_W + 0.5, HALF_W - 0.5);
+  player.position.z = THREE.MathUtils.clamp(player.position.z, -HALF_D + 0.5, NEAR_Z - 0.5);
+  bodyMat.color.set(urgeLocked ? 0xff1744 : 0x4fc3f7);
+  stoneMat.color.set(urgeLocked ? 0xc05050 : 0xb5aa9a); // ロック中はモアイも赤っぽく
+
+  // --- 小隕石・アイテム・破片
+  updateSmalls(dt, progress);
+  updateItems(dt);
+  updateDebris(dt);
+  updateRings(dt);
+  updateParty();
+
+  // --- スタッフロールごとの処理
+  for (const r of rolls) {
+    if (r.cooldown > 0) r.cooldown -= dt;
+
+    // 板を拾う。モアイ中は、もう持っていても拾えて、後ろの列に並ぶ
+    if (r.state === 'ground' && (!held || (buffs.speed > 0 && party.length < CONFIG.partyMax)) && !ragdoll && !calming && r.cooldown <= 0) {
+      const dx = r.mesh.position.x - player.position.x;
+      const dz = r.mesh.position.z - player.position.z;
+      if (Math.hypot(dx, dz) < CONFIG.grabDistance) {
+        if (!held) {
+          r.state = 'held';
+          held = r;
+        } else {
+          r.state = 'party';
+          party.push(r);
+          spawnRing(r.mesh.position, ITEM_COLORS.speed, 1.2);
+        }
+      }
+    }
+
+    if (r.state === 'held') {
+      if (aiming) {
+        // ハンマー投げ中：主人公の周りをぐるぐる振り回す（主人公の前方にある）
+        const R = CONFIG.hammerRadius;
+        r.mesh.position.set(
+          player.position.x - Math.sin(spinAngle) * R,
+          1.3,
+          player.position.z - Math.cos(spinAngle) * R
+        );
+        r.mesh.rotation.set(0, spinAngle, 0.3); // 遠心力でちょっと傾く
+      } else {
+        // 頭の上に持ち上げる
+        r.mesh.position.set(player.position.x, 2.2, player.position.z);
+        r.mesh.rotation.set(0, player.rotation.y, 0);
+      }
+    }
+
+    if (r.state === 'flying') {
+      r.t += dt / CONFIG.throwTime;
+      const t = Math.min(r.t, 1);
+      r.mesh.position.lerpVectors(r.from, r.to, t);
+      r.mesh.position.y += Math.sin(Math.PI * t) * CONFIG.throwHeight; // 山なり
+      r.mesh.rotation.x = t * Math.PI * 2; // くるっと回る
+      if (t >= 1) {
+        r.mesh.position.copy(r.to);
+        r.mesh.rotation.x = 0;
+        shake = Math.max(shake, 0.15); // 着地でちょっと揺らす
+        const inZone = r.to.z < ZONE_EDGE_Z && r.to.z > ZONE_BACK_Z && Math.abs(r.to.x) < ZONE_HALF_W;
+        if (inZone && placedCount < wallSlots.length) {
+          placeRoll(r); // 予定地に入った → 壁にはまる
+        } else {
+          r.state = 'ground'; // 外れた → その場に落ちる（拾い直せる）
+          r.cooldown = CONFIG.regrabCooldown;
+          pushBackFromLine(r);
+        }
+      }
+    }
+
+    if (r.state === 'tossed') {
+      // 小隕石で吹っ飛ばされ中（簡易物理）
+      r.mesh.rotation.x += dt * 9;
+      r.mesh.rotation.z += dt * 4;
+      if (stepPhysics(r.mesh, r.vel, dt, 0.15) === 'stop') {
+        r.mesh.rotation.set(0, r.mesh.rotation.y, 0);
+        r.state = 'ground';
+        r.cooldown = CONFIG.regrabCooldown;
+        pushBackFromLine(r);
+      }
+    }
+
+    if (r.state === 'sliding') {
+      // 隕石の重力に押されて、赤い線の手前までズズッと戻る
+      r.t += dt / 0.4;
+      const t = Math.min(r.t, 1);
+      r.mesh.position.lerpVectors(r.from, r.to, 1 - (1 - t) * (1 - t));
+      if (t >= 1) {
+        r.state = 'ground';
+        r.cooldown = CONFIG.regrabCooldown;
+      }
+    }
+
+    if (r.state === 'gone' && r.tutOnce) { // チュートリアル最初の目の前の板は戻さない
+      r.state = 'hidden';
+      r.mesh.visible = false;
+      continue;
+    }
+    if (r.state === 'gone') {
+      // 壊れた板：しばらくしたら別の場所に上から落ちてくる
+      // チュートリアル中は、4枚とも無くなる（壊れるか壁にはまる）まで待って、まとめて元の隅に戻る
+      if (r.home && rolls.some(x => x.home && !['gone', 'wall', 'placing'].includes(x.state))) {
+        r.t = CONFIG.boardRespawn;
+        continue;
+      }
+      r.t -= dt;
+      if (r.t <= 0) {
+        // チュートリアル中は、壊れている板をまとめて全部、元の隅に戻す
+        const back = r.home ? rolls.filter(x => x.home && x.state === 'gone') : [r];
+        for (const x of back) {
+          const p = x.home ?? randomFieldPos(2);
+          x.mesh.position.set(p.x, 8, p.z);
+          x.mesh.rotation.set(0, x.home ? 0 : Math.random() * Math.PI, 0);
+          x.mesh.visible = true;
+          tossRoll(x, new THREE.Vector3(0, 0, 0));
+        }
+      }
+    }
+
+    if (r.state === 'placing') {
+      r.t += dt / CONFIG.placeTime;
+      const t = Math.min(r.t, 1);
+      r.mesh.position.lerpVectors(r.from, r.to, t);
+      r.mesh.rotation.set((Math.PI / 2) * t, 0, 0); // 立てて文字を手前に向ける
+      if (t >= 1) {
+        r.state = 'wall';
+        shake = Math.max(shake, 0.2);
+        if (placedCount >= wallSlots.length) startClear(); // 壁完成 → クリア演出へ
+      }
+    }
+  }
+  if (cleared) return;
+
+  // --- カメラ
+  // 2つのカメラ位置（見下ろし／投げ視点）を用意して、その間を滑らかに行き来する。
+  // 時間切れの間際は、投げていなくても強制的に見上げて隕石を見せる
+  const finalCam = timeLeft <= CONFIG.finalCamTime;
+  // 着地したら、壁にはまるところまで少しだけ見てから戻る
+  if (watchRoll && watchRoll.state !== 'flying') { watchRoll = null; watchAfter = CONFIG.machineWatchAfter; }
+  watchAfter = Math.max(0, watchAfter - dt);
+  const watching = !!watchRoll || watchAfter > 0;
+  const want = aiming || finalCam || watching ? 1 : 0;
+  camBlend += (want - camBlend) * (1 - Math.exp(-CONFIG.camBlendSpeed * dt));
+  const b = camBlend * camBlend * (3 - 2 * camBlend); // 動き始めと終わりをなめらかに
+  // 残り時間が減るほど、さらに上を見上げる（0 → 1）
+  finalLook += ((finalCam ? 1 : 0) - finalLook) * (1 - Math.exp(-3 * dt));
+  if (finalCam) shake = Math.max(shake, 0.05); // ゴゴゴ…と地鳴り
+
+  // 見下ろし：主人公の斜め上から
+  const topPos = new THREE.Vector3(player.position.x, 18, player.position.z + 9);
+  const topLook = new THREE.Vector3(player.position.x, 0, player.position.z - 2);
+
+  // 投げ視点：主人公の肩越しから、的（空・隕石の方向）を見上げる
+  // （投げるときは必ず正面を向くので、カメラはいつも奥＝隕石の方を見る）
+  const ahead = new THREE.Vector3(0, 0, -1);
+  const side = new THREE.Vector3(1, 0, 0); // 右
+  const aimPos = player.position.clone()
+    .addScaledVector(ahead, -4.5)
+    .addScaledVector(side, 1.2)
+    .setY(3.2);
+  const aimLook = player.position.clone()
+    .addScaledVector(ahead, 10)
+    .setY(THREE.MathUtils.lerp(4.5, CONFIG.finalLookUp, finalLook));
+
+  camera.position.lerpVectors(topPos, aimPos, b);
+  const camTarget = new THREE.Vector3().lerpVectors(topLook, aimLook, b);
+  const fov = THREE.MathUtils.lerp(CONFIG.topFov, CONFIG.aimFov, b);
+  if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  if (tutorial) applyTutorialZoom(camTarget);
+
+  if (shake > 0) {
+    shake -= dt;
+    camera.position.x += (Math.random() - 0.5) * 0.3;
+    camera.position.y += (Math.random() - 0.5) * 0.3;
+  }
+  camera.lookAt(camTarget);
+
+  // --- 画面の文字
+  document.getElementById('hud').classList.toggle('aiming', aiming || finalCam || watching);
+  const buffText =
+    (buffs.speed > 0 ? `　<span class="item-speed">モアイ変身 ${Math.ceil(buffs.speed)}</span>` : '') +
+    (buffs.aim > 0 ? `　<span class="item-aim">ピッチングマシン変身 ${Math.ceil(buffs.aim)}</span>` : '');
+  document.getElementById('state').innerHTML =
+    `壁 ${placedCount} / ${wallSlots.length}　` +
+    (ragdoll ? (ragdoll.lieTime > CONFIG.getUpTime ? 'スタン中…' : 'うわーっ！') :
+     calming ? '叫んで発散中…' :
+    breathless > 0 ? 'ゼェ…ゼェ…（息切れ）' :
+     aiming ? `ぶん回し中：距離 ${aimDist.toFixed(1)}　回転 ${(spinSpeed / (Math.PI * 2)).toFixed(1)}回/秒` :
+     held ? '持っている → 赤い線の手前から黄色い予定地へ投げる' : '手ぶら') + buffText;
+
+  const fill = document.getElementById('urgeFill');
+  fill.style.width = urge + '%';
+  fill.classList.toggle('ready', calming);
+  fill.classList.toggle('full', urgeLocked);
+  document.getElementById('urgeLabel').textContent =
+    urgeLocked ? `${CONFIG.urgeName} 限界！ 次に持った板を壊すまで止まらない` :
+    calming ? `${CONFIG.urgeName}（叫んで発散中）` : CONFIG.urgeName;
+}
+
+// デバッグ用（ブラウザのコンソールから中身を見たり、状況を作ったりできる）
+window.game = {
+  CONFIG, player, rolls, meteor, camera, keys, smalls, items, buffs,
+  isRagdoll: () => !!ragdoll,
+  setTime: s => { timeLeft = s; },          // 例：game.setTime(3) で残り3秒
+  fillWall: () => { // 例：game.fillWall() で壁を残り1枚まで埋める（クリアの確認用）
+    for (const r of rolls) {
+      if (placedCount >= wallSlots.length - 1) break;
+      if (r.state !== 'ground') continue;
+      r.mesh.position.copy(wallZone.position); placeRoll(r);
+    }
+  },
+  placeRoll: r => placeRoll(r), wallZone,
+  party,
+  endingInfo: () => ending && { t: ending.t, wide: ending.wide, left: ending.targets.length, flyers: flyers.length, booms: booms.length, meteorZ: meteor.position.z },
+  setUrge: v => { urge = v; },              // 例：game.setUrge(100) でゲージ満タン
+  urgeInfo: () => ({ urge, urgeLocked, calming, breathless }),
+  spawnSmall: (x, z) => spawnSmall(x === undefined ? undefined : new THREE.Vector3(x, 0, z)),
+  spawnItem: (kind) => spawnItem(player.position.clone().add(new THREE.Vector3(2, 0, 0)), kind),
+  stopSmalls: () => { smallTimer = 1e9; },  // 小隕石を止める
+  tutStep: s => setTutStep(s),              // 例：game.tutStep('grab') でチュートリアルのその場面へ飛ぶ
+  bgm, titleStep: () => titleStep, isStarted: () => started,
+};
+
+// タイトル画面の背景：ステージの上をカメラがゆっくり回る
+let titleCamAngle = 0;
+function updateTitleCamera(dt) {
+  titleCamAngle += dt * 0.15;
+  camera.position.set(Math.sin(titleCamAngle) * 22, 14, Math.cos(titleCamAngle) * 22);
+  camera.lookAt(0, 0, 0);
+}
+
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (!started) updateTitleCamera(dt);        // タイトル画面中はゲームを止めておく
+  else if (hitstop > 0) hitstop -= dt;        // ヒットストップ中は時間を止める（描画だけする）
+  else if (ending) { if (!gameOver) updateEnding(dt); } // ゲームオーバー演出中（クラッシュ後は固まる）
+  else if (clearing) updateClear(dt);                    // クリア演出中
+  else if (countdown > 0) { updateCountdown(dt); update(0); } // 3・2・1 の間は時間を止めて画面だけ作る
+  else update(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
