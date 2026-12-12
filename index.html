@@ -82,6 +82,36 @@
     50% { transform: translate(2px, -2px); } 75% { transform: translate(3px, 1px); }
   }
 
+  /* ===== 変身した瞬間のカットイン（ゲームは止めない。キャラが隠れないように画面の上側を走る） ===== */
+  #cutin {
+    display: none; position: fixed; left: 0; right: 0; top: 13vh; height: 24vh; z-index: 12;
+    pointer-events: none; overflow: hidden;
+    clip-path: polygon(0 22%, 100% 0, 100% 78%, 0 100%); /* 斜めの帯 */
+  }
+  #cutin.play { display: block; animation: cutinBand 1.4s both; }
+  #cutin.speed { background: linear-gradient(100deg, #01579b, #29b6f6 55%, #0d47a1); }
+  #cutin.aim { background: linear-gradient(100deg, #880e4f, #ff4081 55%, #ad1457); }
+  #cutin .lines { /* 後ろを流れる集中線 */
+    position: absolute; inset: 0 -240px; opacity: .3;
+    background: repeating-linear-gradient(96deg, transparent 0 46px, #fff 46px 50px, transparent 50px 108px, #fff 108px 110px, transparent 110px 240px);
+    animation: cutinLines .5s linear infinite;
+  }
+  #cutin img { position: absolute; left: 1%; top: 50%; height: 118%; animation: cutinFace 1.4s both; }
+  #cutin .name {
+    position: absolute; right: 5%; top: 50%; text-align: right; color: #fff; white-space: nowrap;
+    font: italic 900 min(8.5vw, 10vh) sans-serif; line-height: 1.05; text-shadow: 0 4px 0 rgba(0,0,0,.55);
+    animation: cutinName 1.4s both;
+  }
+  #cutin.aim .name { font-size: min(6.2vw, 8vh); } /* 名前が長いので少し小さく */
+  #cutin .name small { display: block; font-size: .42em; color: #ffee58; }
+  @keyframes cutinBand { /* 左からサッと走って、右へ抜ける */
+    0% { transform: translateX(-100%); } 14% { transform: translateX(0); }
+    84% { transform: translateX(0); } 100% { transform: translateX(100%); }
+  }
+  @keyframes cutinLines { to { transform: translateX(-240px); } }
+  @keyframes cutinFace { 0% { transform: translate(-60%, -50%); } 24% { transform: translate(0, -50%); } 100% { transform: translate(5%, -50%) scale(1.06); } }
+  @keyframes cutinName { 0%, 10% { transform: translate(120%, -50%); } 30% { transform: translate(0, -50%); } 100% { transform: translate(-3%, -50%); } }
+
   /* ===== キャラの横に薄く出す操作キー ===== */
   #keyHint {
     display: none; position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none;
@@ -205,6 +235,7 @@
   <div><b>SPACE</b>投げる</div>
   <div class="shout"><b>C</b>叫ぶ</div>
 </div>
+<div id="cutin"><div class="lines"></div><img alt=""><div class="name"></div></div>
 <div id="buffBanner"></div>
 <div id="buffGauge"><div id="buffGaugeFill"></div></div>
 <div id="timer"></div>
@@ -344,6 +375,13 @@ const CONFIG = {
   aimFov: 68,            // 投げ視点の画角（広めにして空と隕石を入れる）
   finalCamTime: 1,     // 残り何秒になったら、カメラを強制的に上げて隕石を見せるか
   finalLookUp: 9,        // そのときどれだけ空を見上げるか（大きいほど上を向く）
+
+  // --- ヤバさの演出
+  meteorShakeStart: 0.7, // 顔面隕石の震えの大きさ（開始時）
+  meteorShakeEnd: 1.6,   // 顔面隕石の震えの大きさ（時間切れ直前）
+  hurryTime: 10,         // 残り何秒で、時間が赤くなって大地が振動し始めるか
+  quakeStart: 0.04,      // 大地の振動の大きさ（始まった時）
+  quakeEnd: 0.14,        // 大地の振動の大きさ（時間切れ直前）
 
   // --- ゲームオーバー演出（時間切れのあと）
   endDescend: 1.0,       // 隕石が空から降りてきて着地するまでの秒数
@@ -724,33 +762,99 @@ player.add(moai);
 const machine = new THREE.Group();
 const machineWheels = [];
 {
-  const yellow = new THREE.MeshStandardMaterial({ color: 0xffca28 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x37474f });
-  const legGeo = new THREE.CylinderGeometry(0.05, 0.05, 1.2, 6);
-  for (const [x, z] of [[-0.4, 0.3], [0.4, 0.3], [0, -0.45]]) { // 三脚
-    const leg = new THREE.Mesh(legGeo, dark);
-    leg.position.set(x * 0.8, 0.55, z * 0.8);
-    leg.rotation.set(z * 0.5, 0, -x * 0.5);
-    machine.add(leg);
-  }
-  const box = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.7), yellow);
-  box.position.y = 1.15; box.castShadow = true;
-  machine.add(box);
-  // 前に2つの車輪（ここで板をはじき出す）
-  for (const x of [-0.25, 0.25]) {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 16), dark);
-    w.rotation.x = Math.PI / 2;
-    w.rotation.z = Math.PI / 2;
-    w.position.set(x, 1.45, -0.35);
+  // 左右非対称：前に大小のタイヤと発射筒、右にボールのカゴ、左にモーターと操作盤（前は -z 向き）
+  const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, ...o });
+  const yellow = mat(0xffca28), dark = mat(0x37474f), rubber = mat(0x20262b, { roughness: 1 });
+  const metal = mat(0xb0bec5, { metalness: 0.4, roughness: 0.4 }), red = mat(0xe53935), white = mat(0xffffff);
+  const lamp = mat(0x69f0ae, { emissive: 0x00e676, emissiveIntensity: 0.9 });
+  const add = (geo, m, x, y, z, parent = machine) => {
+    const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o;
+  };
+  // 2点を結ぶ棒（脚やカゴの支えに使う）
+  const bar = (p, q, r, m) => {
+    const a = new THREE.Vector3(...p), b = new THREE.Vector3(...q), d = b.clone().sub(a);
+    const o = add(new THREE.CylinderGeometry(r, r, d.length(), 8), m, 0, 0, 0);
+    o.position.copy(a).add(b).multiplyScalar(0.5);
+    o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  };
+  // 三脚
+  for (const foot of [[-0.65, 0, -0.35], [0.65, 0, -0.35], [0, 0, 0.75]]) bar([0, 0.75, 0.1], foot, 0.055, dark);
+  // 本体と、タイヤを支える縦の柱
+  add(new THREE.BoxGeometry(0.5, 0.45, 0.75), yellow, 0, 0.95, 0.2);
+  add(new THREE.BoxGeometry(0.14, 1.5, 0.22), yellow, -0.3, 1.35, -0.2);
+  // 上下のタイヤ（上が大きい）。この間から板をはじき出す
+  for (const [y, r, dir] of [[1.83, 0.46, 1], [0.97, 0.32, -1]]) {
+    const w = new THREE.Group();
+    w.position.set(0, y, -0.35);
+    w.userData.dir = dir;
+    const tire = add(new THREE.CylinderGeometry(r, r, 0.26, 24), rubber, 0, 0, 0, w);
+    const hub = add(new THREE.CylinderGeometry(r * 0.58, r * 0.58, 0.3, 16), red, 0, 0, 0, w);
+    tire.rotation.z = hub.rotation.z = Math.PI / 2;
+    add(new THREE.BoxGeometry(0.34, r * 1.05, 0.08), white, 0, 0, 0, w); // 白い棒（回転が見えるように）
     machine.add(w); machineWheels.push(w);
   }
-  // 板を入れる筒（上向きに後ろへ）
-  const chute = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.8, 10), yellow);
-  chute.position.set(0, 1.65, 0.15); chute.rotation.x = -0.6;
-  machine.add(chute);
+  // 発射筒：タイヤの間から前へ突き出す
+  const barrel = add(new THREE.CylinderGeometry(0.15, 0.13, 0.75, 16, 1, true), metal, 0, 1.33, -0.85);
+  barrel.material.side = THREE.DoubleSide;
+  barrel.rotation.x = Math.PI / 2;
+  const ring = add(new THREE.TorusGeometry(0.17, 0.045, 8, 20), red, 0, 1.33, -1.22);
+  ring.castShadow = false;
+  // 右：ボールが山盛りのカゴと、本体へ流し込むレール
+  add(new THREE.CylinderGeometry(0.46, 0.28, 0.5, 14, 1, true), mat(0x29b6f6, { side: THREE.DoubleSide }), 0.75, 1.85, 0.35);
+  add(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 14), dark, 0.75, 1.61, 0.35);
+  const ball = new THREE.SphereGeometry(0.15, 12, 10);
+  for (const [x, y, z] of [[0.55, 2.05, 0.25], [0.83, 2.05, 0.15], [0.97, 2.05, 0.42], [0.7, 2.05, 0.55], [0.77, 2.22, 0.34]]) add(ball, white, x, y, z);
+  bar([0.75, 1.6, 0.35], [0.15, 1.35, 0.1], 0.1, metal);
+  bar([0.75, 1.6, 0.35], [0.2, 0.9, 0.3], 0.04, dark);
+  // 左：モーターの箱・操作盤のランプ・赤いレバー
+  add(new THREE.BoxGeometry(0.42, 0.5, 0.5), dark, -0.5, 1.0, 0.25);
+  add(new THREE.BoxGeometry(0.34, 0.06, 0.36), metal, -0.5, 1.28, 0.25);
+  add(new THREE.SphereGeometry(0.07, 10, 8), lamp, -0.6, 1.34, 0.15);
+  bar([-0.45, 1.28, 0.35], [-0.68, 1.75, 0.5], 0.035, metal);
+  add(new THREE.SphereGeometry(0.1, 12, 10), red, -0.68, 1.78, 0.5);
 }
 machine.visible = false;
 player.add(machine);
+
+// --- 変身のカットイン。3Dモデルの顔のアップを、始めに1回だけ写真に撮って使う
+const CUTIN_NAMES = { speed: 'モアイ', aim: 'ピッチングマシン' };
+const cutinImages = {};
+{
+  const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  r.setSize(560, 480, false);
+  const shot = (model, camPos, look) => {
+    const sc = new THREE.Scene();
+    sc.add(new THREE.AmbientLight(0xffffff, 1.3));
+    const key = new THREE.DirectionalLight(0xffffff, 3); // 横から強い光で、彫りを深く見せる
+    key.position.set(3, 3, -3);
+    sc.add(key, model);
+    const cam = new THREE.PerspectiveCamera(38, 560 / 480, 0.1, 50);
+    cam.position.set(...camPos);
+    cam.lookAt(...look);
+    r.render(sc, cam);
+    return r.domElement.toDataURL();
+  };
+  stoneMat.color.set(0xb5aa9a); // ゲーム中と同じ石の色
+  const m = moaiBody.clone();
+  m.position.set(0, 0, 0); m.rotation.set(0, 0, 0);
+  cutinImages.speed = shot(m, [-1.25, 0.95, -2.7], [0, 1.3, 0]); // 下からあおる
+  const p = machine.clone();
+  p.visible = true;
+  cutinImages.aim = shot(p, [2.3, 2.1, -3.3], [0.1, 1.85, -0.1]); // ボールのカゴが見える側から
+  r.dispose();
+  r.forceContextLoss();
+}
+function playCutin(kind) {
+  const el = document.getElementById('cutin');
+  el.className = '';
+  el.querySelector('img').src = cutinImages[kind];
+  el.querySelector('.name').innerHTML = `<small>変身！！</small>${CUTIN_NAMES[kind]}`;
+  void el.offsetWidth; // 続けて変身しても、最初から再生し直す
+  el.className = `play ${kind}`;
+}
+document.getElementById('cutin').addEventListener('animationend', e => {
+  if (e.target.id === 'cutin') e.target.className = '';
+});
 
 // 今の変身に合わせて見た目を切り替える
 function updateForm(dt) {
@@ -785,7 +889,7 @@ function updateForm(dt) {
     }
   }
   updatePuffs(dt);
-  if (isMachine) for (const w of machineWheels) w.rotation.y += dt * (aiming ? 40 : 4);
+  if (isMachine) for (const w of machineWheels) w.rotation.x += dt * (aiming ? 40 : 4) * w.userData.dir; // 上下で逆回転
 }
 let watchRoll = null;   // ピッチングマシンで発射した板。着地するまでカメラで見届ける
 let watchAfter = 0;     // 着地したあと、まだ見届けている残り時間
@@ -1209,6 +1313,7 @@ function updateItems(dt) {
         buffs.speed = buffs.aim = 0;
         buffs[it.kind] = CONFIG.itemTime;
         stats.transform++;   // リザルト用
+        playCutin(it.kind);
         urge = 0;           // 変身するとウズウズはリセット（変身中は溜まらない）
         urgeLocked = false;
       }
@@ -1800,7 +1905,7 @@ function shatter(target) {
 }
 
 function startEnding() {
-  for (const id of ['buffGauge', 'buffBanner', 'keyHint']) document.getElementById(id).style.display = 'none'; // 変身の表示は消す
+  for (const id of ['buffGauge', 'buffBanner', 'keyHint', 'cutin']) document.getElementById(id).style.display = 'none'; // 変身の表示は消す
   stopAiming();
   calming = false;
   shout.visible = false;
@@ -1957,7 +2062,7 @@ function updateEnding(dt) {
 //   4. クリア画面（成績とスタッフロール）
 // =====================================================
 function startClear() {
-  for (const id of ['buffGauge', 'buffBanner', 'keyHint']) document.getElementById(id).style.display = 'none'; // 変身の表示は消す
+  for (const id of ['buffGauge', 'buffBanner', 'keyHint', 'cutin']) document.getElementById(id).style.display = 'none'; // 変身の表示は消す
   cleared = true;
   stopAiming();
   calming = false;
@@ -2183,11 +2288,18 @@ function update(dt) {
   else updateTutorial(dt);
   const progress = 1 - timeLeft / CONFIG.timeLimit; // 0 → 1
   meteor.position.lerpVectors(METEOR_START, METEOR_END, progress);
+  // 顔面隕石がガタガタ震える（近づくほど激しく）
+  const meteorShake = THREE.MathUtils.lerp(CONFIG.meteorShakeStart, CONFIG.meteorShakeEnd, progress);
+  meteor.position.x += (Math.random() * 2 - 1) * meteorShake;
+  meteor.position.y += (Math.random() * 2 - 1) * meteorShake;
+  // 大地の振動：時間が赤くなってから、だんだん強く（0 = 揺れていない）
+  const quake = timeLeft <= CONFIG.hurryTime
+    ? THREE.MathUtils.lerp(CONFIG.quakeStart, CONFIG.quakeEnd, 1 - timeLeft / CONFIG.hurryTime) : 0;
   // 最後の1秒：隕石が主人公めがけて落ちてくる
   meteor.material.rotation += dt * 0.5; // 顔がゆっくり回る
   const timerEl = document.getElementById('timer');
   timerEl.textContent = Math.ceil(timeLeft);
-  timerEl.classList.toggle('hurry', timeLeft <= 10);
+  timerEl.classList.toggle('hurry', timeLeft <= CONFIG.hurryTime);
   if (timeLeft <= 0) { startEnding(); return; } // 時間切れ → ゲームオーバー演出へ
 
   // --- アイテム効果の残り時間
@@ -2344,6 +2456,8 @@ function update(dt) {
   // --- スタッフロールごとの処理
   for (const r of rolls) {
     if (r.cooldown > 0) r.cooldown -= dt;
+    // 大地が揺れている間は、床の板もカタカタ跳ねる
+    if (quake && r.state === 'ground') r.mesh.position.y = 0.15 + Math.abs(Math.sin(timeLeft * 24 + r.mesh.position.x)) * quake;
 
     // 板を拾う。モアイ中は、もう持っていても拾えて、後ろの列に並ぶ
     if (r.state === 'ground' && (!held || (buffs.speed > 0 && party.length < CONFIG.partyMax - 1)) && !ragdoll && !calming && r.cooldown <= 0) {
@@ -2506,6 +2620,12 @@ function update(dt) {
     shake -= dt;
     camera.position.x += (Math.random() - 0.5) * 0.3;
     camera.position.y += (Math.random() - 0.5) * 0.3;
+  }
+  if (quake) { // 細かい「ゴゴゴゴ」という揺れ（カメラと見る先を一緒に動かして、景色ごと揺らす）
+    const qx = (Math.sin(timeLeft * 53) + Math.sin(timeLeft * 31)) * 0.5 * quake;
+    const qy = (Math.sin(timeLeft * 47 + 1) + Math.sin(timeLeft * 67)) * 0.5 * quake;
+    camera.position.x += qx; camTarget.x += qx;
+    camera.position.y += qy; camTarget.y += qy;
   }
   camera.lookAt(camTarget);
 
