@@ -318,7 +318,7 @@ const CONFIG = {
   // --- 強化アイテム
   itemChanceAir: 0.85,   // 落ちてくる小隕石を空中で割ったときアイテムが出る確率（スタイリッシュなご褒美）
   itemChanceGround: 0.6, // 着弾して転がっている小隕石を割ったときの確率
-  smallLinger: 4,        // 小隕石が着弾後に地面に残る秒数（最後の1秒は点滅）
+  smallLinger: 7,        // 小隕石が着弾後に地面に残る秒数（最後の1秒は点滅）
   shoutFanR: 3.2,        // 叫びの扇形（キャラ前方）の半径。着弾した小隕石はここに入ると割れる
   shoutFanAngle: 55,     // 扇形の片側の角度（度）。55 なら前方 110 度
   itemTime: 10,          // アイテムの効果時間（秒）
@@ -1019,6 +1019,27 @@ function spawnSmall(target) {
   smalls.push({ mesh, shadow, start, target: target.clone(), t: 0 });
 }
 
+// 着弾した小隕石の小さな叫び「壊してー」
+const pleaMat = (() => {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 96;
+  const g = c.getContext('2d');
+  g.font = 'bold 46px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = 10; g.lineJoin = 'round';
+  g.strokeStyle = '#3a1208'; g.strokeText('壊してー', 128, 48);
+  g.fillStyle = '#fff'; g.fillText('壊してー', 128, 48);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+})();
+function addPlea(s) {
+  s.mesh.rotation.set(0, 0, 0); // 文字が真上に来るように、回転を止めてまっすぐにする
+  s.plea = new THREE.Sprite(pleaMat);
+  s.mesh.add(s.plea); // 隕石の子にするので、点滅も消えるのも一緒
+}
+
 function removeSmall(i) {
   const s = smalls[i];
   scene.remove(s.mesh);
@@ -1113,6 +1134,11 @@ function updateSmalls(dt, progress) {
       // 着弾後：地面に少し残る。叫びの扇形に入ったら割れる
       s.linger -= dt;
       s.mesh.visible = s.linger > 1 || Math.floor(s.linger * 8) % 2 === 0; // 消える前に点滅
+      if (s.plea) { // 小さくぴょこぴょこ訴える
+        const k = 1 + Math.sin(s.linger * 9) * 0.08;
+        s.plea.scale.set(1.9 * k, 0.71 * k, 1);
+        s.plea.position.y = 1.15 + Math.abs(Math.sin(s.linger * 4.5)) * 0.15;
+      }
       if (calming && inShoutFan(s.mesh.position)) { parrySmall(i, false); continue; }
       if (s.linger <= 0) removeSmall(i);
       continue;
@@ -1145,6 +1171,7 @@ function updateSmalls(dt, progress) {
       s.linger = tutorial ? 1.2 : CONFIG.smallLinger; // チュートリアルでは空中パリィを練習してほしいので早めに消す
       s.shadow.visible = false;
       s.mesh.position.set(s.target.x, 0.5, s.target.z);
+      if (!tutorial) addPlea(s); // チュートリアルではセリフと重なるので言わない
     }
   }
 }
