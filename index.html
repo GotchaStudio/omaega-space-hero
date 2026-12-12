@@ -59,7 +59,7 @@
   }
   #timer.hurry { color: #ff5252; }
 
-  /* ===== ウズウズゲージ（画面下） ===== */
+  /* ===== 破壊衝動ゲージ（画面下） ===== */
   #urge {
     position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
     width: 360px; color: #fff; font-size: 13px; text-align: center; pointer-events: none;
@@ -73,6 +73,24 @@
   #urge .fill.ready { background: #ffd54a; }
   #urge .fill.full { background: #ff1744; animation: blink .2s steps(2) infinite; }
   @keyframes blink { 50% { opacity: .4; } }
+  /* 8割を超えたら：ゲージと文字がガタガタ震える */
+  #urge.warn .fill { background: #ff5722; }
+  #urge.warn #urgeLabel { color: #ff8a80; font-size: 17px; font-weight: bold; }
+  #urge.warn .bar, #urge.warn #urgeLabel { animation: urgeShake .16s linear infinite; }
+  @keyframes urgeShake {
+    0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-3px, 1px); }
+    50% { transform: translate(2px, -2px); } 75% { transform: translate(3px, 1px); }
+  }
+
+  /* ===== キャラの横に薄く出す操作キー ===== */
+  #keyHint {
+    display: none; position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none;
+    color: #fff; opacity: .5; font-size: 13px; line-height: 1.7; white-space: nowrap;
+    text-shadow: 0 1px 3px #000;
+  }
+  #keyHint b { display: inline-block; min-width: 4.2em; }
+  #keyHint.no-shout .shout { display: none; } /* 変身中は叫べないので C は出さない */
+  body.on-title #keyHint, body.tutorial #keyHint { display: none !important; }
 
   /* 爆発の時に画面を白く光らせる */
   #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 15; }
@@ -182,6 +200,11 @@
   </ul>
   <span id="state"></span>
 </div>
+<div id="keyHint">
+  <div><b>WASD</b>移動</div>
+  <div><b>SPACE</b>投げる</div>
+  <div class="shout"><b>C</b>叫ぶ</div>
+</div>
 <div id="buffBanner"></div>
 <div id="buffGauge"><div id="buffGaugeFill"></div></div>
 <div id="timer"></div>
@@ -281,8 +304,9 @@ const CONFIG = {
   stunPower: 9,          // 主人公が吹っ飛ぶ強さ
   stunTime: 1.6,         // スタン（倒れている）時間
 
-  // --- ウズウズゲージ（名前は未決定。ここを変えれば画面の表示も変わる）
-  urgeName: 'ウズウズゲージ',
+  // --- 破壊衝動ゲージ（ここを変えれば画面の表示も変わる）
+  urgeName: '破壊衝動ゲージ',
+  urgeWarn: 80,          // これを超えると震えだして、次に拾った板を壊してしまう
   urgeRate: 7,           // 1秒あたりに溜まる量（100で満タン）
   calmRate: 35,          // 叫んでいる間（C 長押し）に1秒あたり減る量。0 になると叫び終わる
   shoutCooldown: 1.5,    // ゲージを使い切ったあと、息切れで叫べない秒数
@@ -300,7 +324,7 @@ const CONFIG = {
   itemTime: 10,          // アイテムの効果時間（秒）
   itemLife: 8,           // 床のアイテムが消えるまでの秒数
   speedBoost: 1.6,       // モアイ変身中の移動速度の倍率
-  moaiDrain: 18,         // モアイ変身中、移動している間に1秒でウズウズゲージが減る量
+  moaiDrain: 18,         // モアイ変身中、移動している間に1秒で破壊衝動ゲージが減る量
   moaiHover: 0.5,        // モアイが浮く高さ
   partyMax: 3,           // モアイ中に運べる板の数（全部、後ろに並んでついてくる）
   partyGap: 2.9,        // 後ろについてくる板どうしの間隔（板の長さが2.6なので、それより少し広く）
@@ -375,7 +399,7 @@ let finalLook = 0;       // 時間切れ間際にどれだけ見上げている�
 let ending = null;       // ゲームオーバー演出の最中の情報。null なら演出していない
 let clearing = null;     // クリア演出の最中の情報。null なら演出していない
 const stats = { parry: 0, broken: 0, transform: 0 }; // クリア画面に出す成績
-let urge = 0;            // ウズウズゲージ（0〜100）
+let urge = 0;            // 破壊衝動ゲージ（0〜100）
 let calming = false;     // C 長押しで落ち着いている（叫んでいる）最中か
 let urgeLocked = false;  // ゲージ満タンのロック中か（次に持った板を壊すまで解けない）
 let breathless = 0;      // 息切れの残り時間（ゲージを使い切ると発生。この間は叫べない）
@@ -1221,7 +1245,7 @@ function throwHeld() {
   held.from.copy(held.mesh.position);
   held.to.set(reticle.position.x, 0.15, reticle.position.z);
   held = null;
-  if (buffs.aim > 0) urge = 0; // ピッチングマシンで発射すると、ウズウズゲージがリセット
+  if (buffs.aim > 0) urge = 0; // ピッチングマシンで発射すると、破壊衝動ゲージがリセット
 }
 
 // 予定地に着地したスタッフロールを、壁の次の空きにはめる
@@ -1344,7 +1368,7 @@ document.getElementById('title').addEventListener('click', e => {
 
 // =====================================================
 // チュートリアル
-//   full    ：ウズウズゲージMAXで限界のキャラにズーム
+//   full    ：破壊衝動ゲージMAXで限界のキャラにズーム
 //   pick    ：カメラが引いて、動いて板を拾ってみる → 我慢できずにぶっ壊す
 //   broke   ：壊しちゃった。ゲージ満タンで板を持つと壊れると分かる
 //   calm    ：またゲージが8割たまって悩んでいるキャラにズーム。「Cキーを押してくれ、頼む」
@@ -1749,7 +1773,7 @@ function shatter(target) {
 }
 
 function startEnding() {
-  for (const id of ['buffGauge', 'buffBanner']) document.getElementById(id).style.display = 'none'; // 変身の表示は消す
+  for (const id of ['buffGauge', 'buffBanner', 'keyHint']) document.getElementById(id).style.display = 'none'; // 変身の表示は消す
   stopAiming();
   calming = false;
   shout.visible = false;
@@ -1906,7 +1930,7 @@ function updateEnding(dt) {
 //   4. クリア画面（成績とスタッフロール）
 // =====================================================
 function startClear() {
-  for (const id of ['buffGauge', 'buffBanner']) document.getElementById(id).style.display = 'none'; // 変身の表示は消す
+  for (const id of ['buffGauge', 'buffBanner', 'keyHint']) document.getElementById(id).style.display = 'none'; // 変身の表示は消す
   cleared = true;
   stopAiming();
   calming = false;
@@ -2166,7 +2190,9 @@ function update(dt) {
   if (calming && aiming) stopAiming();
 
   // 叫んでいる見た目：体がブルブル震えて、ふきだしが出続ける
-  body.position.x = calming ? (Math.random() - 0.5) * 0.12 : 0;
+  // 破壊衝動が8割を超えている間も、小刻みに震える
+  const urgeHigh = urgeLocked || urge > CONFIG.urgeWarn;
+  body.position.x = calming ? (Math.random() - 0.5) * 0.12 : urgeHigh ? (Math.random() - 0.5) * 0.08 : 0;
   shout.visible = calming;
   shout.position.set(player.position.x, CONFIG.shoutY, player.position.z);
   // 足元の扇形（キャラの向きに合わせる）
@@ -2174,7 +2200,7 @@ function update(dt) {
   shoutFan.position.set(player.position.x, 0, player.position.z);
   shoutFan.rotation.y = Math.atan2(-facing.x, -facing.z);
 
-  // --- ウズウズゲージ
+  // --- 破壊衝動ゲージ
   if (calming) {
     urge = Math.max(0, urge - CONFIG.calmRate * dt);
     if (urge <= 0) {
@@ -2186,7 +2212,7 @@ function update(dt) {
       needRelease = true;
     }
   } else if (!urgeLocked && !tutorial && !(buffs.speed > 0 || buffs.aim > 0)) urge = Math.min(100, urge + CONFIG.urgeRate * dt); // チュートリアル中・変身中は溜まらない
-  // 変身中はウズウズゲージを隠して、代わりに右の縦ゲージで変身の残り時間を見せる
+  // 変身中は破壊衝動ゲージを隠して、代わりに右の縦ゲージで変身の残り時間を見せる
   const buffLeft = Math.max(buffs.speed, buffs.aim);
   document.getElementById('urge').style.visibility = buffLeft > 0 ? 'hidden' : '';
   const bg = document.getElementById('buffGauge');
@@ -2300,6 +2326,7 @@ function update(dt) {
         if (!held) {
           r.state = 'held';
           held = r;
+          if (urge > CONFIG.urgeWarn) urgeLocked = true; // 8割を超えて拾うと、我慢できずに壊す
         } else {
           r.state = 'party';
           party.push(r);
@@ -2481,9 +2508,23 @@ function update(dt) {
   fill.style.width = urge + '%';
   fill.classList.toggle('ready', calming);
   fill.classList.toggle('full', urgeLocked);
+  const warn = !calming && (urgeLocked || urge > CONFIG.urgeWarn);
+  document.getElementById('urge').classList.toggle('warn', warn);
   document.getElementById('urgeLabel').textContent =
-    urgeLocked ? `${CONFIG.urgeName} 限界！ 次に持った板を壊すまで止まらない` :
+    warn ? '次の板壊しちゃう！！' :
     calming ? `${CONFIG.urgeName}（叫んで発散中）` : CONFIG.urgeName;
+
+  // キャラの右横に操作キーを薄く出す（投げ視点・吹っ飛び中・叫び中は邪魔なので隠す）
+  const hint = document.getElementById('keyHint');
+  const showHint = !aiming && !watching && !finalCam && !ragdoll && !calming && b < 0.05;
+  hint.style.display = showHint ? 'block' : 'none';
+  if (showHint) {
+    camera.updateMatrixWorld();
+    const hp = player.position.clone().setY(1).project(camera);
+    hint.style.left = ((hp.x + 1) / 2 * innerWidth + 48) + 'px';
+    hint.style.top = ((1 - hp.y) / 2 * innerHeight - 34) + 'px';
+    hint.classList.toggle('no-shout', buffs.speed > 0 || buffs.aim > 0);
+  }
 }
 
 // デバッグ用（ブラウザのコンソールから中身を見たり、状況を作ったりできる）
