@@ -32,7 +32,7 @@
   }
   @keyframes rainbow { to { background-position: 200% 0; } }
   @keyframes buffBounce { from { transform: translateY(0) scale(1); } to { transform: translateY(-6px) scale(1.05); } }
-  body.on-title #buffBanner, body.tutorial #buffBanner { display: none !important; }
+  body.on-title #buffBanner, body.tutorial:not(.form-tut) #buffBanner { display: none !important; }
   /* 変身中だけ画面右に出る、縦の残り時間ゲージ */
   #buffGauge {
     display: none; position: fixed; right: 22px; top: 50%; transform: translateY(-50%); z-index: 11;
@@ -47,7 +47,7 @@
   @keyframes rainbowV { to { background-position: 0 200%; } }
   #buffGauge.low { animation: gaugeBlink .3s steps(2) infinite; } /* 残りわずかで点滅 */
   @keyframes gaugeBlink { 50% { opacity: .35; } }
-  body.on-title #buffGauge, body.tutorial #buffGauge { display: none !important; }
+  body.on-title #buffGauge, body.tutorial:not(.form-tut) #buffGauge { display: none !important; } /* 変身チュートリアルではゲージも見せる */
   #buffBanner { transition: opacity .25s; }
   #buffBanner.aiming { opacity: 0; }
   #hud.aiming { opacity: .12; } /* 投げ視点では隕石が見えるように薄くする */
@@ -157,11 +157,12 @@
     background: #ff9800; color: #fff; cursor: pointer; box-shadow: 0 6px 0 #a35f00;
   }
   #startBtn:hover { background: #ffad33; }
-  #tutBtn {
-    display: block; margin: 18px auto 0; font: bold 20px sans-serif; padding: 8px 30px;
+  #tutBtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; margin-top: 18px; }
+  .tutBtn {
+    font: bold 20px sans-serif; padding: 8px 22px;
     border: 3px solid #fff; border-radius: 10px; background: #3949ab; color: #fff; cursor: pointer;
   }
-  #tutBtn:hover { background: #5c6bc0; }
+  .tutBtn:hover { background: #5c6bc0; }
 
   /* ===== 本編に入る時の 3・2・1 ===== */
   #countdown {
@@ -270,7 +271,8 @@
   @media (max-height: 700px) { /* 背の低い画面では、すき間をつめる */
     #title h1 { font-size: 40px; margin-bottom: 14px; }
     #startBtn { font-size: 24px; padding: 8px 44px; }
-    #tutBtn { margin-top: 12px; font-size: 16px; padding: 5px 24px; }
+    #tutBtns { margin-top: 12px; }
+    .tutBtn { font-size: 16px; padding: 5px 18px; }
     #title p { margin: 8px 0 0; }
     #titleRanks { margin-top: 6px; padding: 6px 18px; font-size: 13px; gap: 0 12px; }
     #titleRanks b { font-size: 17px; }
@@ -283,41 +285,61 @@
 
   /* ===== クリア画面 ===== */
   #clear {
+    --r: clamp(130px, min(31vw, 36vh), 290px); /* ランクの大きさ。画面に合わせて変わる */
     display: none; position: fixed; inset: 0; z-index: 20;
     /* 後ろのスタッフロールが見えるように、画面の右側に寄せる */
-    align-items: center; justify-content: flex-end; padding-right: 4vw;
+    align-items: center; justify-content: flex-end; padding: 0 3vw; box-sizing: border-box;
+    background: linear-gradient(90deg, rgba(4,5,18,.15), rgba(4,5,18,.7) 60%); animation: resultDim .6s both;
     color: #fff; font-family: sans-serif; text-align: center;
   }
-  #clear .panel { animation: popIn .5s cubic-bezier(.2,1.6,.4,1) both;
-    background: rgba(10,12,30,.72); padding: 22px 28px; border-radius: 14px; }
+  @keyframes resultDim { from { background-color: transparent; opacity: 0; } to { opacity: 1; } }
+  #clear .panel { width: min(900px, 100%); box-sizing: border-box; animation: popIn .5s cubic-bezier(.2,1.5,.4,1) both;
+    background: linear-gradient(160deg, rgba(28,32,78,.82), rgba(8,9,26,.86)); padding: clamp(12px, 3vh, 30px) clamp(14px, 2.6vw, 38px);
+    border: 4px solid #ffd54a; border-radius: 22px; box-shadow: 0 0 0 3px #7a4a00, 0 0 50px rgba(255,190,60,.45), inset 0 0 40px rgba(255,200,90,.12); }
   @keyframes popIn { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  #clear h2 { font-size: 54px; margin: 0; color: #ffd54a; text-shadow: 0 4px 0 #b26a00, 0 8px 20px #000; letter-spacing: .1em; }
-  #clear .sub { margin: 6px 0 18px; opacity: .9; }
-  #clear .stats { display: grid; width: max-content; grid-template-columns: auto auto; gap: 4px 24px; text-align: left; font-size: 18px; }
-  #clear .stats b { color: #ffd54a; text-align: right; }
-  /* ランク評価 */
-  #clear .result { display: flex; align-items: center; justify-content: center; gap: 20px; }
-  #rank { position: relative; width: 150px; height: 130px; flex: none; animation: rankIn .45s .7s cubic-bezier(.3,1.5,.5,1) both; }
-  @keyframes rankIn { from { transform: scale(2.6) rotate(-14deg); opacity: 0; } to { transform: none; opacity: 1; } }
-  #rank b { position: absolute; inset: 0; display: grid; place-items: center; font: italic 900 112px/1 "Arial Black", Impact, sans-serif; letter-spacing: -.06em;
-    filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 12px var(--glow)); }
+  #clear h2 { font: 900 clamp(38px, min(11vw, 15vh), 112px)/1.05 "Arial Black", Impact, sans-serif; margin: 0; white-space: nowrap; letter-spacing: .04em; }
+  #clear.long h2 { font-size: clamp(30px, min(7vw, 12vh), 76px); } /* SECRET CLEAR! は長いので小さめ */
+  #clear h2 span { display: inline-block; background: linear-gradient(#fffbe0, #ffd54a 45%, #ff9d00); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 .05em 0 #a35a00) drop-shadow(0 .07em .1em #000); animation: letterDrop .5s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes letterDrop { from { transform: translateY(-1.6em) rotate(-25deg) scale(1.5); opacity: 0; } to { transform: none; opacity: 1; } }
+  #clear .sub { margin: .5vh 0 2vh; font-size: clamp(13px, 2.1vw, 19px); }
+  #clear .result { display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3.5vw, 44px); }
+  #clear .stats { flex: 1; max-width: 460px; font-size: clamp(14px, min(2.6vw, 3.4vh), 25px); font-weight: bold; text-align: left; }
+  #clear .stats div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: .32em .7em; margin: .3em 0; border-radius: 8px; white-space: nowrap;
+    background: linear-gradient(90deg, rgba(255,213,74,.2), rgba(255,213,74,.03)); border-left: 5px solid #ffd54a;
+    transform: translateX(-50px); opacity: 0; transition: transform .28s cubic-bezier(.2,1.4,.5,1), opacity .2s; }
+  #clear .stats div.on { transform: none; opacity: 1; }
+  #clear .stats b { color: #ffd54a; font-size: 1.2em; font-variant-numeric: tabular-nums; }
+  /* ランク評価。#rankSlot が置き場所で、#rank（文字）は彗星に乗ってそこへ飛んでくる */
+  #rankSlot { flex: none; width: var(--r); height: calc(var(--r) * .86); display: grid; place-items: center; }
+  #rankSlot::before { content: 'RANK'; font: italic 900 calc(var(--r) * .15)/1 "Arial Black", Impact, sans-serif; letter-spacing: .12em; color: #ffffff55;
+    padding: 1.6em .7em; border: 3px dashed #ffffff40; border-radius: 18px; transition: opacity .2s; }
+  #clear.slam #rankSlot::before { opacity: 0; }
+  #resultFx, #rank { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 1; }
+  #rank { visibility: hidden; }
+  #rank b { position: absolute; inset: 0; display: grid; place-items: center; font: italic 900 .8em/1 "Arial Black", Impact, sans-serif; letter-spacing: -.06em;
+    filter: drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 0 18px var(--glow)); }
   #rank i { padding: 0 .12em 0 .04em; background: var(--fill); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  #rank svg { display: none; position: absolute; inset: -14px -16px; overflow: visible; fill: #fff; filter: drop-shadow(0 0 5px #bfe4ff); }
+  #rank svg { display: none; position: absolute; inset: -11%; width: 122%; height: 122%; overflow: visible; fill: #fff; filter: drop-shadow(0 0 8px #bfe4ff); }
   #rank.B, #titleRanks .B { --glow: #35c3ff; --fill: linear-gradient(#e2fbff, #56d4ff 45%, #1b95cf); }
   #rank.A, #titleRanks .A { --glow: #a64dff; --fill: linear-gradient(#f1d9ff, #b061ff 45%, #6a1fc0); }
   #rank.S, #titleRanks .S { --glow: #ff9100; --fill: linear-gradient(#fff0bd, #ffa01f 45%, #e05a00); }
-  #rank.SS, #titleRanks .SS { --glow: #bfe4ff; --fill: linear-gradient(110deg, transparent 42%, rgba(255,255,255,.85) 50%, transparent 58%) 0 0 / 300% 100%, linear-gradient(#7d8294, #23252e 42%, #000 50%, #0a0a0e 75%, #4a4e5e); }
-  #rank.Ex, #titleRanks .Ex { --glow: #ffffff88; --fill: linear-gradient(90deg, #ff4d6d, #ff9f1c, #ffe94a, #4be37a, #35c3ff, #a064ff, #ff4d6d, #ff9f1c, #ffe94a, #4be37a, #35c3ff, #a064ff, #ff4d6d) 0 0 / 200% 100%; }
-  #rank.SS b, #rank.Ex b { font-size: 92px; }
-  #rank.SS i { animation: rankGloss 5s linear infinite; }   /* 黒い表面を、光がゆっくり横切る */
-  #rank.Ex i { animation: rainbow 6s linear infinite; }     /* 虹色がゆっくり流れる */
-  #rank.SS svg { display: block; }
+  #rank.Ex, #titleRanks .Ex { --glow: #bfe4ff; --fill: linear-gradient(110deg, transparent 42%, rgba(255,255,255,.85) 50%, transparent 58%) 0 0 / 300% 100%, linear-gradient(#7d8294, #23252e 42%, #000 50%, #0a0a0e 75%, #4a4e5e); }
+  #rank.SS, #titleRanks .SS { --glow: #ffffff88; --fill: linear-gradient(90deg, #ff4d6d, #ff9f1c, #ffe94a, #4be37a, #35c3ff, #a064ff, #ff4d6d, #ff9f1c, #ffe94a, #4be37a, #35c3ff, #a064ff, #ff4d6d) 0 0 / 200% 100%; }
+  #rank.SS b, #rank.Ex b { font-size: .66em; }
+  #rank.Ex i { animation: rankGloss 5s linear infinite; }   /* 黒い表面を、光がゆっくり横切る */
+  #rank.SS i { animation: rainbow 6s linear infinite; }     /* 虹色がゆっくり流れる */
+  #rank.Ex svg { display: block; }
   #rank svg .run { fill: none; stroke: #8fd0ff; stroke-width: 3; stroke-dasharray: 22 116; animation: rankBolt 2.4s linear infinite; } /* 稲妻の上を電気が流れる（点滅はさせない） */
   @keyframes rankGloss { from { background-position: 100% 0, 0 0; } to { background-position: 0 0, 0 0; } }
   @keyframes rankBolt { to { stroke-dashoffset: -138; } }
-  #rankNote { margin: 10px 0 18px; font-size: 15px; opacity: .9; }
-  #clear button { font-size: 18px; padding: 8px 26px; margin: 0 6px; border-radius: 8px; border: 0; cursor: pointer;
+  #rankNote { margin: 1.2vh 0 1.8vh; font-size: clamp(14px, 2.3vw, 20px); font-weight: bold; }
+  #clear button { font-size: clamp(15px, 2.3vw, 21px); padding: .5em 1.5em; margin: 0 6px; border-radius: 10px; border: 0; cursor: pointer;
     background: #ffd54a; color: #222; font-weight: bold; }
+  /* ひとことと、ボタンは、ランクが決まってから出す */
+  #rankNote, #clear button { opacity: 0; visibility: hidden; transform: translateY(16px); transition: opacity .35s, transform .35s cubic-bezier(.2,1.5,.5,1); }
+  #clear.ready #rankNote, #clear.ready button { opacity: 1; visibility: visible; transform: none; }
+  #clear.ready button { transition-delay: .2s; }
   #clear button.sub2 { background: #ddd; }
 
   /* ===== Esc で開くメニュー ===== */
@@ -373,7 +395,7 @@
   <div id="titleMain" style="display:none">
     <h1>スタッフロール壁ゲーム</h1>
     <button id="startBtn">スタート</button>
-    <button id="tutBtn">チュートリアル</button>
+    <div id="tutBtns"><button id="tutBtn" class="tutBtn">操作チュートリアル</button><button id="formBtn" class="tutBtn">変身チュートリアル</button></div>
     <p>Enter / スペースでもスタート</p>
     <label id="titleVolume">音量 <input type="range" min="0" max="100" step="5"><span></span></label>
     <div id="titleRanks"></div>
@@ -407,14 +429,16 @@
     <h2>CLEAR!</h2>
     <div class="sub">スタッフロールの壁が、開発者の顔面を跳ね返した！</div>
     <div class="result">
-      <div id="rank">
-        <svg viewBox="0 0 182 158"></svg>
-        <b><i></i></b>
-      </div>
       <div class="stats" id="clearStats"></div>
+      <div id="rankSlot"></div>
     </div>
     <div id="rankNote"></div>
     <button id="clearRetry">もう1回（R）</button><button id="clearTitle" class="sub2">タイトルへ（T）</button>
+  </div>
+  <canvas id="resultFx"></canvas>
+  <div id="rank">
+    <svg viewBox="0 0 182 158"></svg>
+    <b><i></i></b>
   </div>
 </div>
 
@@ -594,6 +618,9 @@ const SE_FILES = {
   twinkle:   { file: null, volume: 0.22 }, // 顔面隕石が銀河の彼方で「キラーン」と消える
   cheer:     { file: null, volume: 0.17 }, // 顔面隕石を弾いた瞬間の歓声と拍手
   clear:     { file: null, volume: 0.20 }, // クリア
+  count:     { file: null, volume: 0.12 }, // リザルト：成績が1行出るたびの「ティン」
+  comet:     { file: null, volume: 0.20 }, // リザルト：彗星がランクを運んでくる「シュゴォォ…」
+  rank:      { file: null, volume: 0.32 }, // リザルト：ランクが届いた「ドーン！キラーン」
 };
 
 // =====================================================
@@ -1616,6 +1643,7 @@ let playerMoving = false; // このフレームで歩いたか
 let moaiMoving = false;// モアイが今動いているか
 // モアイの着地：地面が揺れて、床の板がいっせいに前（壁の方）へぴょんと進む。赤い線の手前で止まる
 function moaiStomp() {
+  if (tutorial) tutorial.stomps++;
   moaiSquash = 0.3;
   shake = Math.max(shake, 0.1);
   playSe('land', { vol: 0.8, rate: 0.75 });
@@ -1974,7 +2002,9 @@ function parrySmall(i, inAir = true) {
   hitstop = CONFIG.hitstop;
   playSe('parry', { rate: inAir ? 1.12 : 0.95 }); // 空中で割ると少し高い音
   shake = Math.max(shake, 0.2);
-  if (tutorial) {
+  if (tutorial && tutorial.form) {
+    // 変身チュートリアル：アイテムは順番に出すので、隕石からは出さない
+  } else if (tutorial) {
     // チュートリアル：「中から良いもの」が全部出る（取っても何も起きない見本）
     spawnItem(pos, 'speed');
     spawnItem(pos, 'aim');
@@ -1994,14 +2024,15 @@ function parrySmall(i, inAir = true) {
 // 叫びが届く半径：ゲージが溜まるほど大きくなる
 const shoutPower = () => buffs.gorilla > 0 ? 1 : urge / 100; // ゴリラ変身中は常に最大
 const shoutR = () => THREE.MathUtils.lerp(CONFIG.shoutRMin, CONFIG.shoutRMax, shoutPower());
-// 小隕石に叫びが届いたか：キャラの前方180度の、ドームの半分の形
+// 小隕石に叫びが届いたか：キャラの前方180度の、ドームの半分の形。ゴリラ変身中は360度（まるいドーム全部）
 function inShoutDome(p) {
   const dx = p.x - player.position.x, dz = p.z - player.position.z;
   if (Math.hypot(dx, p.y, dz) > shoutR() + 0.4) return false; // 0.4 は小隕石の大きさの分
-  return Math.hypot(dx, dz) < 1 || dx * facing.x + dz * facing.z >= 0; // 体のすぐそばは、どっち向きでも当たる
+  return buffs.gorilla > 0 || Math.hypot(dx, dz) < 1 || dx * facing.x + dz * facing.z >= 0; // 体のすぐそばは、どっち向きでも当たる
 }
 // 叫んでいる間、届く範囲をうすい光のドームで見せる（半径1で作って、shoutR 倍に広げる）
 const shoutDome = new THREE.Group();
+const shoutBack = new THREE.Group(); // 後ろ半分（ゴリラの時だけ見せる）
 const shoutDomeMats = [0.2, 0.13, 0.75].map(opacity => new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }));
 {
   const ground = new THREE.Mesh(new THREE.CircleGeometry(1, 48, 0, Math.PI), shoutDomeMats[0]); // 足元の半円
@@ -2009,7 +2040,10 @@ const shoutDomeMats = [0.2, 0.13, 0.75].map(opacity => new THREE.MeshBasicMateri
   ground.rotation.x = edge.rotation.x = -Math.PI / 2; // 寝かせる（半円の真ん中がキャラの前＝ -z）
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 16, Math.PI, Math.PI, 0, Math.PI / 2), shoutDomeMats[1]);
   const arch = new THREE.Mesh(new THREE.RingGeometry(0.98, 1, 64, 1, 0, Math.PI), shoutDomeMats[2]); // ドームの切り口のふち
-  shoutDome.add(ground, edge, dome, arch);
+  shoutBack.add(ground.clone(), edge.clone(), dome.clone());
+  shoutBack.rotation.y = Math.PI;
+  arch.name = 'arch';
+  shoutDome.add(ground, edge, dome, arch, shoutBack);
   shoutDome.visible = false;
   scene.add(shoutDome);
 }
@@ -2093,7 +2127,7 @@ function updateItems(dt) {
     const d = Math.hypot(it.mesh.position.x - player.position.x, it.mesh.position.z - player.position.z);
     if (!ragdoll && !fainted && !(buffs.speed > 0 || buffs.aim > 0 || buffs.gorilla > 0) && d < 1.1) { // 変身中は、ほかのアイテムを拾えない
       // 変身は1つだけ
-      if (!tutorial) { // チュートリアル中は取っても変身しない
+      if (!tutorial || tutorial.form) { // 操作チュートリアル中は取っても変身しない
         buffs.speed = buffs.aim = buffs.gorilla = 0;
         buffs[it.kind] = CONFIG.itemTime;
         stats.transform++;   // リザルト用
@@ -2650,6 +2684,27 @@ function makeSeWaves(SE_RATE, emit) {
     });
   }
   // ジャーン（ド・ミ・ソ・ドと駆け上がって和音）
+  out.count = make(0.3, t => (sin(TAU * 1047 * t) * 0.6 + sin(TAU * 2094 * t) * 0.3 + sin(TAU * 4188 * t) * 0.1) * exp(-t * 16) * Math.min(1, t / 0.002));
+  { // シュゴォォ…（彗星。遠くから近づいて、だんだん高く・大きくなり、1.5秒で届く。まわりで小さな光の粒がキラキラ鳴る）
+    const d = 1.5, wide = resonator(500), thin = resonator(900), soft = lowpass(), tones = [2093, 2637, 3136, 3951, 4186];
+    const grains = Array.from({ length: 26 }, (_, i) => [0.1 + i * 0.052, tones[Math.floor(random() * tones.length)], 0.4 + random() * 0.6]);
+    out.comet = make(d, t => {
+      const k = t / d, n = noise();
+      let y = (soft(n, 500 + 1500 * k) * 0.9 + wide(n, 350 + 900 * k) * 2 + thin(n, 1100 + 2300 * k) * 1.1) * (0.06 + k ** 2.2);
+      for (const [s, f, v] of grains) if (t > s && t < s + 0.4) y += sin(TAU * f * (t - s)) * exp(-(t - s) * 14) * 0.1 * v * (0.4 + k);
+      return tanh(y * 1.2) * Math.min(1, t / 0.08, (d - t) / 0.03);
+    });
+  }
+  { // ドーン！キラーン（重い着地と一緒に、明るいドミソの鐘が長く響いて、光の粒が降ってくる）
+    const a = lowpass(), chord = [[262, 0.5], [392, 0.45], [523, 0.8], [659, 0.7], [784, 0.7], [1047, 0.6], [1568, 0.35], [2093, 0.25]];
+    const tones = [2093, 2637, 3136, 4186], grains = Array.from({ length: 16 }, (_, i) => [0.25 + i * 0.085, tones[i % 4], 0.14 * (1 - i / 20)]);
+    out.rank = make(2.8, t => {
+      let y = sweep(t, 150, 48, 0.5) * exp(-t * 8) * 1.1 + a(noise(), 3200 * exp(-t * 9) + 200) * exp(-t * 11) * 1.1;
+      for (const [f, v] of chord) y += (sin(TAU * f * t) + sin(TAU * f * 1.003 * t)) * v * exp(-t * (1.5 + f / 900)) * 0.22 * Math.min(1, t / 0.004);
+      for (const [s, f, v] of grains) if (t > s) y += sin(TAU * f * (t - s)) * exp(-(t - s) * 7) * v;
+      return tanh(y * 1.1);
+    });
+  }
   out.clear = make(2, t => [[0, 523], [0.09, 659], [0.18, 784], [0.27, 1047], [0.27, 523], [0.27, 784]]
     .reduce((v, [s, f]) => { const u = t - s; return u < 0 ? v : v + (sin(TAU * f * u) + 0.4 * sin(TAU * 2 * f * u) + 0.15 * sin(TAU * 3 * f * u)) * Math.min(1, u / 0.005) * exp(-u * 2.6); }, 0));
 }
@@ -2847,6 +2902,7 @@ document.getElementById('title').addEventListener('click', e => {
   if (titleStep === 'splash') openTitle();
   else if (titleStep === 'title' && e.target.id === 'startBtn') startGame();
   else if (titleStep === 'title' && e.target.id === 'tutBtn') { startGame(true); startTutorial(); }
+  else if (titleStep === 'title' && e.target.id === 'formBtn') { startGame(true); startTutorial(true); }
 });
 
 // =====================================================
@@ -2859,6 +2915,7 @@ document.getElementById('title').addEventListener('click', e => {
 //   faint   ：気絶中
 //   awake   ：MAXになると気絶する、とおさらい
 //   final   ：本番へ
+// 変身チュートリアル（tutorial.form が true）は FORM_LESSONS の順に進む
 // チュートリアル中は時間が止まる
 // =====================================================
 let tutorial = null;
@@ -2881,11 +2938,31 @@ const TUT_TEXT = {
   awake:  '喉痛すぎゲージがMAXになると気絶する…叫びすぎ注意だ！',
   rest:   'この調子で残りも投げ入れるぞ！',
   final:  'よくやったここからが本番だ！',
+  // ここから下は、変身チュートリアル
+  fIntro:  '次は変身の練習だ！',
+  fBlue:   '青いアイテムを取ってみろ！',
+  fMoai:   'モアイだ！動くと地面が揺れて、板が前へ進むぞ！',
+  fMoaiEnd: '右のゲージが空になると、元の姿に戻るぞ！',
+  fPink:   '次はピンクのアイテムだ！',
+  fMachine: 'ピッチングマシンだ！板を拾うと、自動で黄色い所に投げるぞ！',
+  fMachineEnd: '狙わなくても百発百中だ！',
+  fYellow: '最後は黄色いアイテムだ！',
+  fGorilla: 'ゴリラだ！Cキーを押しっぱなしにして、隕石を壊しまくれ！',
+  fGorillaEnd: 'ゴリラの声は全方向に届く！どれだけ叫んでも気絶しないぞ！',
+  fNote:   '変身している間は、ほかの変身アイテムを取れないぞ！',
 };
+// 変身チュートリアルの流れ：アイテムを取る → 能力を試す（できるまで変身は解けない）→ 時間切れで元に戻る → 次のアイテム
+const FORM_LESSONS = [
+  { kind: 'speed',   item: 'fBlue',   play: 'fMoai',    end: 'fMoaiEnd' },
+  { kind: 'aim',     item: 'fPink',   play: 'fMachine', end: 'fMachineEnd' },
+  { kind: 'gorilla', item: 'fYellow', play: 'fGorilla', end: 'fGorillaEnd' },
+];
+const FORM_GOAL = { speed: 10, aim: 2, gorilla: 5 }; // モアイで跳ねる回数・マシンではめる枚数・ゴリラで壊す隕石の数
 
-function startTutorial() {
-  tutorial = { step: '', t: 0, zoom: 1, look: 0, lookTarget: new THREE.Vector3(), parry: stats.parry };
+function startTutorial(form = false) { // form：true なら変身チュートリアル
+  tutorial = { form, stomps: 0, base: 0, step: '', t: 0, zoom: 1, look: 0, lookTarget: new THREE.Vector3(), parry: stats.parry };
   document.body.classList.add('tutorial');
+  document.body.classList.toggle('form-tut', form);
   smallTimer = 1e9;  // 小隕石は勝手に降らない
   meteor.visible = false; // 顔面隕石は本番までのお楽しみ。チュートリアルでは見せない
   // 板は、赤い線より手前のステージの四隅に1枚ずつだけ。残りは隠す
@@ -2904,7 +2981,7 @@ function startTutorial() {
   slotMarkers.forEach((m, i) => { if (i >= TUT_WALL) m.visible = false; });
   // 床に東西南北の矢印と WASD を描く
   for (const m of makeFloorKeys()) scene.add(m);
-  setTutStep('intro');
+  setTutStep(form ? 'fIntro' : 'intro');
 }
 
 // 床に描く「矢印＋キーの文字」（白）
@@ -2991,6 +3068,13 @@ function setTutStep(step) {
     spawnSmall(player.position.clone());
     smalls[smalls.length - 1].fall = fall;
   };
+  // 変身チュートリアル
+  const lesson = FORM_LESSONS.find(l => l.item === step || l.play === step);
+  if (lesson && lesson.item === step) spawnItem(new THREE.Vector3(player.position.x > 0 ? -4 : 4, 1, 3), lesson.kind); // 主人公から離れた所に出す
+  if (lesson && lesson.play === step) {
+    buffs[lesson.kind] = CONFIG.itemTime; // ゲージを満タンに戻す（できるまで減らない）
+    tutorial.base = formCount(lesson.kind);
+  }
   if (step === 'look') dropSmall(3.5);                        // カメラで見せる隕石（これには当たる）
   if (step === 'parry' || step === 'retry') dropSmall(CONFIG.smallFallTime * 1.8); // 練習用はゆっくり
 }
@@ -3000,26 +3084,57 @@ function endTutorial() { // 本番へ（タイトルを飛ばして、地球を�
 }
 addEventListener('keydown', e => { if (e.code === 'Escape' && tutorial) endTutorial(); });
 
+// 変身チュートリアルで、その能力を今までに何回使ったか
+const formCount = kind => kind === 'speed' ? tutorial.stomps : kind === 'aim' ? placedCount : stats.parry;
+// 能力を試している間は、変身が解けないようにゲージを止める
+const tutHoldForm = () => !!tutorial && FORM_LESSONS.some(l => l.play === tutorial.step);
+
 // 小隕石を壊す練習（parry）より前の場面か。まだ叫べないし、喉痛すぎゲージも出さない
-const tutBeforeShout = () => !!tutorial && ['intro', 'grab', 'line', 'blown', 'throw', 'nice', 'look', 'ouch'].includes(tutorial.step);
+const tutBeforeShout = () => !!tutorial && (tutorial.form ? !tutorial.step.startsWith('fGorilla') : ['intro', 'grab', 'line', 'blown', 'throw', 'nice', 'look', 'ouch'].includes(tutorial.step)); // 変身チュートリアルで叫べるのはゴリラの時だけ
 // ズームしている場面では動けない
 const tutLock = () => tutorial && (
-  tutorial.step === 'intro' || tutorial.step === 'look' ||
+  tutorial.step === 'intro' || tutorial.step === 'fIntro' || tutorial.step === 'fNote' || tutorial.step === 'look' ||
   tutorial.step === 'nice' || // 「よし！」「ところで…」の間も動けない
-  tutorial.step === 'treasure'); // パリィ成功後「良いものが出るかも」の間も動けない
+  tutorial.step === 'treasure' || // パリィ成功後「良いものが出るかも」の間も動けない
+  tutorial.step === 'scream');    // 「Cキーを押しっぱなしだ！」の間は、C キーだけ効く
+// 投げられない場面：動けない場面と、「黄色い所まで運ぶぞ」から「手前から投げるしか無いな」の前まで
+// 変身チュートリアルで投げるのは、ピッチングマシンの時だけ
+const tutNoThrow = () => tutLock() || (tutorial && tutorial.form && !tutorial.step.startsWith('fMachine')) || (tutorial && ['grab', 'line', 'blown'].includes(tutorial.step));
 
 function updateTutorial(dt) {
   const tu = tutorial;
   tu.t += dt;
   // カメラのズーム：最初の場面で寄って、話が済んだら引く
-  const zoomWant = tu.step === 'intro' && tu.t < 2.2 ? 1 : 0;
+  const zoomWant = (tu.step === 'intro' && tu.t < 2.2) || (tu.step === 'fIntro' && tu.t < 5.4) ? 1 : 0;
   tu.zoom += (zoomWant - tu.zoom) * (1 - Math.exp(-2.5 * dt));
   // 「あれを見てくれ」：カメラを切り替えて、空の小隕石を見上げる
   tu.look += ((tu.step === 'look' ? 1 : 0) - tu.look) * (1 - Math.exp(-5 * dt));
   const falling = fallingSmalls();
   if (falling.length) tu.lookTarget.copy(falling[0].mesh.position);
 
+  // 変身チュートリアル：アイテムを取る → 試す → 時間切れ → 次へ
+  const say2 = (after, text) => { if (tu.t > after && !tu.said2) { tu.said2 = true; document.getElementById('tutBubble').textContent = text; } };
+  FORM_LESSONS.forEach((l, i) => {
+    if (tu.step === l.item && buffs[l.kind] > 0) setTutStep(l.play);
+    else if (tu.step === l.play) {
+      const done = formCount(l.kind) - tu.base;
+      if (l.kind === 'gorilla' && done < FORM_GOAL.gorilla && !smalls.length) { // 壊し足りないうちに全部落ちた → もう1回降らせる
+        meteorRain();
+        document.getElementById('tutBubble').textContent = 'もう1回！Cキーを押しっぱなしだ！';
+      }
+      if (tu.t > 4 && done >= FORM_GOAL[l.kind] && !(l.kind === 'aim' && (aiming || watchRoll || watchAfter > 0))) setTutStep(l.end);
+    } else if (tu.step === l.end && buffs[l.kind] <= 0) setTutStep(FORM_LESSONS[i + 1]?.item ?? 'fNote');
+  });
+
   switch (tu.step) {
+    case 'fIntro':
+      say2(2.2, '小隕石から出るアイテムを取ると、変身できるぞ！');
+      if (tu.t > 5.8) setTutStep('fBlue');
+      break;
+    case 'fNote':
+      say2(3.5, 'でも、変身しないでクリアすると高いランクがもらえるぞ！');
+      if (tu.t > 7.5) setTutStep('final');
+      break;
     case 'intro':
       if (tu.t > 2.6) setTutStep('grab');
       break;
@@ -3084,7 +3199,8 @@ function updateTutorial(dt) {
   const showSay = !calming && // 叫んでいる間は「ウオオオ！」と重なるので出さない
 (!ragdoll || tu.step === 'blown' || tu.step === 'ouch'); // 吹っ飛びながら叫ぶ
   bubble.style.display = showSay && p.z < 1 && bubble.textContent ? 'block' : 'none'; // セリフが空なら出さない
-  bubble.style.left = ((p.x + 1) / 2 * innerWidth) + 'px';
+  const half = bubble.offsetWidth / 2 + 8; // 長いセリフが画面の端で切れないように、内側へ寄せる
+  bubble.style.left = Math.max(half, Math.min(innerWidth - half, (p.x + 1) / 2 * innerWidth)) + 'px';
   bubble.style.top = ((1 - p.y) / 2 * innerHeight - 8) + 'px';
 }
 
@@ -3958,7 +4074,7 @@ function updateEvolve(c) {
   }
 }
 
-// SS の後ろに走る白い稲妻：真ん中から外へ、だんだん細くなるギザギザを描く
+// Ex の後ろに走る白い稲妻：真ん中から外へ、だんだん細くなるギザギザを描く
 document.querySelector('#rank svg').innerHTML = [
   [[91, 79], [56, 58], [64, 44], [30, 32], [37, 18], [2, -2]],
   [[91, 79], [124, 54], [116, 42], [148, 30], [141, 16], [170, -6]],
@@ -4002,22 +4118,217 @@ document.querySelector('#sticker .tab').addEventListener('click', async () => {
   sticker.remove();
 });
 
+// =====================================================
+// リザルトの演出
+//   1. 「CLEAR!」の文字が1つずつ降ってくる
+//   2. 成績が1行ずつ、数字を数えながら出る
+//   3. 彗星が画面を大きく回って、ランクの文字を運んでくる → ドーン！
+//   4. ひとことと、ボタンが出る
+//   クリック・スペース・Enter で、ドーン！の所まで飛ばせる。点滅はさせない
+// =====================================================
+const RESULT_ROW = 0.42;   // 成績1行ごとの間隔（秒）
+const RESULT_FLY = 1.5;    // 彗星が飛んでくる時間（効果音 comet の長さもこれに合わせてある）
+const RANK_SHOW = {        // 色・派手さ（火花の数、広がる輪の数、光の筋の長さ）・紙吹雪
+  B:  { colors: ['#56d4ff', '#b8efff'], sparks: 70,  rings: 1, rays: 0.8 },
+  A:  { colors: ['#b061ff', '#e6c8ff'], sparks: 110, rings: 2, rays: 1 },
+  S:  { colors: ['#ff9a1f', '#ffe39a'], sparks: 170, rings: 3, rays: 1.3, confetti: 90 },
+  SS: { colors: ['#ff4d6d', '#ff9f1c', '#ffe94a', '#4be37a', '#35c3ff', '#a064ff'], sparks: 230, rings: 5, rays: 1.5, confetti: 120 },
+  Ex: { colors: ['#ffffff', '#9fd8ff'], sparks: 260, rings: 6, rays: 1.8, confetti: 160, bolts: 12, rain: true },
+};
+const result = { el: document.getElementById('clear'), slot: document.getElementById('rankSlot'), rank: document.getElementById('rank'), fx: document.getElementById('resultFx'), t: 0 };
+
+// 色ごとの、ふんわりした光の玉の絵（毎回グラデーションを作ると重いので、先に描いておく）
+const glowDots = {};
+function glowDot(color) {
+  if (glowDots[color]) return glowDots[color];
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d'), grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, '#fff'); grad.addColorStop(0.22, color); grad.addColorStop(0.5, color + '55'); grad.addColorStop(1, color + '00');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  return glowDots[color] = c;
+}
+
+function startResult(rank, note, rows) {
+  const r = result, show = RANK_SHOW[rank];
+  Object.assign(r, { t: 0, last: performance.now(), show, dots: [], rings: [], papers: [], bolts: [], trail: [], ticks: 0, flying: false, hit: false, done: false });
+  r.rank.className = rank;
+  r.rank.querySelector('i').textContent = rank;
+  document.getElementById('rankNote').textContent = note;
+  const h2 = r.el.querySelector('h2');
+  h2.innerHTML = [...h2.textContent].map((ch, i) => `<span style="animation-delay:${0.15 + i * 0.06}s">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
+  const stat = document.getElementById('clearStats');
+  stat.innerHTML = rows.map(([name]) => `<div><span>${name}</span><b></b></div>`).join('');
+  r.rows = rows.map(([, value, digits, unit], i) => ({ el: stat.children[i], num: stat.children[i].lastChild, value, digits, unit, at: 0.95 + i * RESULT_ROW }));
+  r.flyAt = 0.95 + rows.length * RESULT_ROW + 0.25;
+  r.hitAt = r.flyAt + RESULT_FLY;
+  r.el.classList.remove('slam', 'ready');
+  r.el.style.display = 'flex';
+  requestAnimationFrame(resultLoop);
+}
+// 早く見たい人のために、ドーン！の瞬間まで飛ばす
+function skipResult() { const r = result; if (clearing && clearing.shown && !r.hit && r.t > 0.3) { r.t = r.hitAt; r.ticks = r.rows.length; } }
+result.el.addEventListener('click', e => { if (e.target.tagName !== 'BUTTON') skipResult(); });
+addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && !menuOpen) skipResult(); });
+
+function rankHit(x, y, size) { // ランクが到着した瞬間
+  const r = result, s = r.show, pick = () => s.colors[Math.floor(Math.random() * s.colors.length)];
+  r.hit = true;
+  r.el.classList.add('slam');
+  playSe('rank', { inTune: true, echo: 0.5 });
+  if (s.confetti) playSe('cheer', { delay: 0.15, inTune: true, echo: 0.25 }); // S から上は、観客も湧く
+  const power = 2 + s.rings * 2;
+  r.el.querySelector('.panel').animate([0, 1, -0.8, 0.6, -0.4, 0.2, 0].map(k => ({ translate: `${k * power * 0.7}px ${k * power}px` })), { duration: 480 });
+  for (let i = 0; i < s.sparks; i++) {
+    const a = Math.random() * Math.PI * 2, v = size * (1.2 + Math.random() * 4.5);
+    r.dots.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - size * 0.6, g: size * 2.2, drag: 1.6, size: size * (0.04 + Math.random() * 0.12), life: 0.8 + Math.random() * 1.1, t: 0, color: pick() });
+  }
+  for (let i = 0; i < s.rings; i++) r.rings.push({ t: -i * 0.11, color: s.colors[i % s.colors.length] });
+  for (let i = 0; i < (s.confetti ?? 0); i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, v = size * (2.5 + Math.random() * 4);
+    r.papers.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, turn: Math.random() * 7, spin: 3 + Math.random() * 6, size: 6 + Math.random() * 7, color: `hsl(${Math.random() * 360} 95% 62%)` });
+  }
+  for (let i = 0; i < (s.bolts ?? 0); i++) { // Ex：画面の端まで走る稲妻
+    const a = i / s.bolts * Math.PI * 2 + Math.random() * 0.4, len = Math.hypot(innerWidth, innerHeight) * 0.6, pts = [[x, y]];
+    for (let k = 1; k <= 12; k++) { const off = (Math.random() - 0.5) * size * 0.55; pts.push([x + Math.cos(a) * len * k / 12 - Math.sin(a) * off, y + Math.sin(a) * len * k / 12 + Math.cos(a) * off]); }
+    r.bolts.push({ pts, t: 0 });
+  }
+}
+
+function resultLoop(now) {
+  requestAnimationFrame(resultLoop);
+  const r = result, dt = Math.min(0.05, (now - r.last) / 1000), s = r.show;
+  r.last = now;
+  if (menuOpen || r.hold) return; // hold：確認用。game.result.hold = true で止まる
+  r.t += dt;
+  const W = innerWidth, H = innerHeight, clamp = v => Math.min(1, Math.max(0, v));
+  if (r.fx.width !== W || r.fx.height !== H) { r.fx.width = W; r.fx.height = H; }
+  const box = r.slot.getBoundingClientRect(), size = r.slot.offsetWidth, cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+
+  // 成績：1行ずつ滑りこんで、数字が 0 から数え上がる
+  r.rows.forEach((row, i) => {
+    const k = clamp((r.t - row.at) / 0.4);
+    row.el.classList.toggle('on', k > 0);
+    if (k > 0 && i >= r.ticks) { r.ticks = i + 1; playSe('count', { rate: 2 ** ([0, 2, 4, 7, 9][i] / 12), inTune: true }); }
+    row.num.textContent = typeof row.value === 'number' ? `${(row.value * (1 - (1 - k) ** 3)).toFixed(row.digits)} ${row.unit}` : row.value;
+  });
+
+  // 彗星の通り道：右上の空から来て、画面を左へ大きく回りこみ、ランクの場所へ突っ込む
+  const fly = clamp((r.t - r.flyAt) / RESULT_FLY), f = fly ** 1.35;
+  const path = u => { const v = 1 - u, mix = (a, b, c, d) => v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d; return [mix(W * 1.15, W * 0.35, -W * 0.28, cx), mix(-H * 0.05, H * 0.12, H * 1.2, cy)]; };
+  const [hx, hy] = fly > 0 ? path(f) : [-999, -999];
+  if (!r.flying && fly > 0) { r.flying = true; if (fly < 0.5) playSe('comet', { inTune: true, echo: 0.2 }); }
+  if (!r.hit && fly >= 1) rankHit(cx, cy, size);
+
+  const g = r.fx.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  g.globalCompositeOperation = 'lighter';
+
+  // ランクの後ろでゆっくり回る光の筋
+  const after = r.t - r.hitAt;
+  if (r.hit) {
+    const grow = 1 - Math.exp(-after * 5), n = 14;
+    g.save(); g.translate(cx, cy); g.rotate(r.t * 0.18);
+    for (let i = 0; i < n; i++) {
+      const len = size * s.rays * grow * (i % 2 ? 0.8 : 1.1), color = s.colors[i % s.colors.length], grad = g.createLinearGradient(0, 0, len, 0);
+      grad.addColorStop(0, color + '70'); grad.addColorStop(1, color + '00');
+      g.rotate(Math.PI * 2 / n);
+      g.fillStyle = grad; g.beginPath(); g.moveTo(0, 0); g.lineTo(len, -len * 0.1); g.lineTo(len, len * 0.1); g.fill();
+    }
+    g.restore();
+    // まわりをふわふわ昇っていく光の粒
+    r.puff = (r.puff ?? 0) + dt * (8 + s.rings * 5);
+    for (; r.puff > 1; r.puff--) r.dots.push({ x: cx + (Math.random() - 0.5) * size * 1.5, y: cy + (Math.random() * 0.8 - 0.1) * size, vx: 0, vy: -size * (0.15 + Math.random() * 0.3), g: 0, drag: 0, size: size * (0.02 + Math.random() * 0.05), life: 1.4 + Math.random(), t: 0, soft: true, color: s.colors[Math.floor(Math.random() * s.colors.length)] });
+    if (s.rain && r.papers.length < 160 && Math.random() < dt * 30) r.papers.push({ x: Math.random() * W, y: -20, vx: 0, vy: 60, turn: Math.random() * 7, spin: 2 + Math.random() * 5, size: 6 + Math.random() * 7, color: `hsl(${Math.random() * 360} 95% 62%)` }); // Ex：色とりどりの紙吹雪が降り続ける
+  }
+
+  // 彗星の尾：通った跡を、先へ行くほど細く
+  if (fly > 0 && !r.hit) {
+    r.trail.push([hx, hy]);
+    for (let i = 0; i < 4; i++) { // こぼれ落ちる火の粉
+      const [px, py] = path(Math.max(0, f - Math.random() * 0.03));
+      r.dots.push({ x: px, y: py, vx: (Math.random() - 0.5) * size * 0.9, vy: (Math.random() - 0.5) * size * 0.9, g: size * 0.5, drag: 1, size: size * (0.05 + Math.random() * 0.14), life: 0.5 + Math.random() * 0.8, t: 0, color: s.colors[Math.floor(Math.random() * s.colors.length)] });
+    }
+  } else if (r.trail.length) r.trail.splice(0, 3);
+  if (r.trail.length > 46) r.trail.shift();
+  g.lineCap = 'round';
+  const lanes = Math.min(s.colors.length, 6), rainbow = lanes > 2;
+  if (rainbow) g.globalCompositeOperation = 'source-over'; // 虹は、色が混ざって白くならないように重ねる
+  for (let lane = 0; lane < lanes; lane++) for (let i = 1; i < r.trail.length; i++) {
+    const k = i / r.trail.length, [ax, ay] = r.trail[i - 1], [bx, by] = r.trail[i], l = Math.hypot(bx - ax, by - ay) || 1;
+    const off = (lane - (lanes - 1) / 2) * size * (rainbow ? 0.75 : 0.5) / lanes * k; // 色ごとに少しずらして、帯にする（SS は虹になる）
+    const nx = -(by - ay) / l * off, ny = (bx - ax) / l * off;
+    g.strokeStyle = s.colors[lane]; g.globalAlpha = k * (rainbow ? 0.75 : k * 0.4); g.lineWidth = size * 0.6 / lanes * k + 1;
+    g.beginPath(); g.moveTo(ax + nx, ay + ny); g.lineTo(bx + nx, by + ny); g.stroke();
+  }
+  g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = 1;
+  if (fly > 0 && !r.hit) { // 頭の光
+    const R = size * (0.7 + 0.7 * f);
+    s.colors.slice(0, 2).forEach((c, i) => g.drawImage(glowDot(c), hx - R / (i + 1), hy - R / (i + 1), R * 2 / (i + 1), R * 2 / (i + 1)));
+  }
+
+  // 火花・光の粒
+  r.dots = r.dots.filter(d => (d.t += dt / d.life) < 1);
+  for (const d of r.dots) {
+    const slow = Math.exp(-d.drag * dt);
+    d.vx *= slow; d.vy = d.vy * slow + d.g * dt;
+    d.x += d.vx * dt; d.y += d.vy * dt;
+    g.globalAlpha = d.soft ? Math.sin(d.t * Math.PI) : 1 - d.t * d.t;
+    const z = d.size * (d.soft ? 1 : 1 - d.t * 0.6) * 2;
+    g.drawImage(glowDot(d.color), d.x - z / 2, d.y - z / 2, z, z);
+  }
+  // 広がる輪
+  r.rings = r.rings.filter(w => (w.t += dt / 0.95) < 1);
+  for (const w of r.rings) if (w.t > 0) {
+    const k = 1 - (1 - w.t) ** 3;
+    g.globalAlpha = (1 - w.t) * 0.8; g.strokeStyle = w.color; g.lineWidth = size * 0.11 * (1 - w.t) + 1;
+    g.beginPath(); g.arc(cx, cy, size * 0.3 + k * size * 3.2, 0, 7); g.stroke();
+  }
+  // 稲妻：1回だけ走って、すーっと消える
+  r.bolts = r.bolts.filter(b => (b.t += dt / 0.9) < 1);
+  for (const b of r.bolts) {
+    const shown = Math.ceil(b.pts.length * clamp(b.t * 6));
+    for (const [w, color, a] of [[size * 0.07, '#7cc4ff', 0.35], [size * 0.022, '#ffffff', 0.95]]) {
+      g.globalAlpha = a * (1 - b.t) ** 1.5; g.strokeStyle = color; g.lineWidth = w; g.lineJoin = 'miter';
+      g.beginPath(); b.pts.slice(0, shown).forEach(([px, py], i) => g[i ? 'lineTo' : 'moveTo'](px, py)); g.stroke();
+    }
+  }
+  // 紙吹雪
+  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = 1;
+  r.papers = r.papers.filter(p => p.y < H + 30);
+  for (const p of r.papers) {
+    const slow = Math.exp(-1.7 * dt);
+    p.vx *= slow; p.vy = p.vy * slow + 230 * dt; p.turn += p.spin * dt;
+    p.x += (p.vx + Math.sin(p.turn) * 35) * dt; p.y += p.vy * dt;
+    g.save(); g.translate(p.x, p.y); g.rotate(p.turn * 0.5); g.scale(1, Math.cos(p.turn));
+    g.fillStyle = p.color; g.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.7); g.restore();
+  }
+
+  // ランクの文字：彗星の頭に乗って飛んできて、ドーン！と大きくなってから落ち着く
+  const st = r.rank.style;
+  st.width = size + 'px'; st.height = r.slot.offsetHeight + 'px'; st.fontSize = size + 'px';
+  st.visibility = fly > 0 ? 'visible' : 'hidden';
+  const pop = r.hit ? 1 + 0.75 * Math.exp(-after * 9) * Math.cos(after * 16) : 0.3 + 0.75 * f;
+  st.transform = `translate(${(r.hit ? cx : hx) - size / 2}px, ${(r.hit ? cy : hy) - r.slot.offsetHeight / 2}px) rotate(${r.hit ? 0 : (1 - f) * -540}deg) scale(${pop})`;
+
+  if (!r.done && r.hit && after > 0.7) { r.done = true; r.el.classList.add('ready'); }
+}
+
 function showClearScreen() {
   clearing.shown = true;
-  const [rank, note] = getRank(), rankEl = document.getElementById('rank');
-  rankEl.className = rank;
-  rankEl.querySelector('i').textContent = rank;
-  document.getElementById('rankNote').textContent = note;
+  const [rank, note] = getRank();
   playSe('clear');
-  const used = CONFIG.timeLimit - timeLeft;
-  document.getElementById('clearStats').innerHTML =
-    `<span>クリアタイム</span><b>${used.toFixed(1)} 秒</b>` +
-    `<span>残り時間</span><b>${timeLeft.toFixed(1)} 秒</b>` +
-    `<span>叫びすぎて気絶</span><b>${stats.faint} 回</b>` +
-    `<span>変身</span><b>${stats.transform} 回</b>` +
-    (secret.done ? '<span>裏技</span><b>スタッフロール波動砲</b>' : '');
-  document.getElementById('clear').style.display = 'flex';
+  const rows = [
+    ['クリアタイム', CONFIG.timeLimit - timeLeft, 1, '秒'],
+    ['残り時間', timeLeft, 1, '秒'],
+    ['叫びすぎて気絶', stats.faint, 0, '回'],
+    ['変身', stats.transform, 0, '回'],
+  ];
+  if (secret.done) rows.push(['裏技', 'スタッフロール波動砲']);
   for (const id of ['hud', 'urge', 'timer', 'buffGauge', 'buffBanner']) document.getElementById(id).style.display = 'none'; // ゲーム中の表示は隠す
+  startResult(rank, note, rows);
   if (BGM_FILES.clear) playBgm('clear').catch(err => console.warn('クリアの曲を読み込めませんでした', err));
 }
 function goTitle() { location.reload(); } // 読み込み直すとタイトル画面から
@@ -4078,7 +4389,7 @@ document.getElementById('menuTitle').addEventListener('click', goTitle);
 //   1. 板を持ったまま赤い線を越えて吹っ飛ぶ … 3回
 //   2. 板を持ったまま小隕石を割る … 5個（5個目で必ず3つの変身アイテムが全部出る）
 //   3. モアイ・ピッチングマシン・ゴリラの全部に変身する
-//      （1〜3 はどの順番でもよい。1つ満たすたびに「カチッ」と鳴る）
+//      （1 → 2 の順番は必ず守る。1 が済む前に割った小隕石は数えない。3 はいつ変身してもよい。1つ数えるたびに「カチッ」と鳴る）
 //   4. 画面の左下のすみで、スペースを8秒長押しして離す（この間、時間は止まる）
 //   5. 右側に出た黄金のハッチに入る → 合体変身 → 波動砲 → 強制クリア
 // =====================================================
@@ -4095,6 +4406,7 @@ const secretReady = () => Object.keys(SECRET_NEED).every(k => secret[k] >= SECRE
 // 条件を1つ進める。ちょうど必要な数に届いた時だけ true
 function secretCount(key) {
   if (tutorial || secret.open || secret[key] >= SECRET_NEED[key]) return false;
+  if (key === 'parries' && secret.blasts < SECRET_NEED.blasts) return false; // 先に3回吹っ飛んでから
   secret[key]++;
   playSe('click', { delay: 0.25, rate: 1 + 0.12 * secret[key], inTune: true });
   if (secretReady()) playSe('twinkle', { delay: 0.6, inTune: true }); // 全部そろった
@@ -4526,6 +4838,7 @@ function startVanish(s) {
   document.getElementById('hud').style.display = 'none';
   playSe('vanish', { delay: 0.5, inTune: true, echo: 0.5 });
   document.querySelector('#clear h2').textContent = 'SECRET CLEAR!';
+  document.getElementById('clear').classList.add('long');
   document.querySelector('#clear .sub').textContent = '開発者の顔面は、スタッフロールの光の中に消えた…';
 }
 
@@ -4618,7 +4931,7 @@ function update(dt) {
 
   // --- アイテム効果の残り時間
   // 板を構えている間（ピッチングマシンの見届け中も）は変身時間を減らさない
-  const buffDt = aiming || watchRoll ? 0 : dt;
+  const buffDt = aiming || watchRoll || tutHoldForm() ? 0 : dt;
   buffs.speed = Math.max(0, buffs.speed - buffDt);
   buffs.aim = Math.max(0, buffs.aim - buffDt);
   buffs.gorilla = Math.max(0, buffs.gorilla - buffDt);
@@ -4660,6 +4973,8 @@ function update(dt) {
   shoutDome.position.set(player.position.x, 0.04, player.position.z);
   shoutDome.rotation.y = Math.atan2(-facing.x, -facing.z);
   shoutDome.scale.setScalar(shoutR());
+  shoutBack.visible = buffs.gorilla > 0;
+  shoutDome.getObjectByName('arch').visible = !shoutBack.visible; // まるいドームには切り口がない
   for (const m of shoutDomeMats) m.color.lerpColors(SHOUT_CALM, SHOUT_HOT, strain * strain);
   loopSe('shout', calming, 0.6 + 0.4 * strain);
   loopSe('quake', quake > 0, quake / CONFIG.quakeEnd);
@@ -4672,7 +4987,8 @@ function update(dt) {
   document.getElementById('buffGaugeFill').style.height = (buffLeft / CONFIG.itemTime * 100) + '%';
 
   // --- 狙い開始（持っている時だけ）。ピッチングマシン中はキーを押さなくても勝手に始まる
-  if (held && !aiming && !ragdoll && !fainted && !calming && (down('Space') || buffs.aim > 0)) {
+  if (aiming && tutNoThrow()) stopAiming(); // 構えている途中で投げられない場面になったら、持ったままに戻す
+  if (held && !aiming && !ragdoll && !fainted && !calming && !tutNoThrow() && (down('Space') || buffs.aim > 0)) {
     aiming = true;
     aimDist = CONFIG.aimMin; // 足元から
     aimDir = 1; // 最初は奥へ向かって動く
@@ -4997,7 +5313,7 @@ window.game = {
   },
   placeRoll: r => placeRoll(r), wallZone,
   earth, opening: () => opening, // 例：game.opening().t = 3 で開始演出のその秒数へ
-  clearInfo: () => clearing,
+  clearInfo: () => clearing, result,
   endingInfo: () => ending && { t: ending.t, wide: ending.wide, left: ending.targets.length, flyers: flyers.length, booms: booms.length, meteorZ: meteor.position.z },
   setUrge: v => { urge = v; },              // 例：game.setUrge(100) でゲージ満タン
   urgeInfo: () => ({ urge, fainted, calming, r: shoutR(), faints: stats.faint, parry: stats.parry, tut: tutorial && tutorial.step }),
