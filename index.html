@@ -95,16 +95,14 @@
   #cutin.speed { background: linear-gradient(100deg, #01579b, #29b6f6 55%, #0d47a1); }
   #cutin.aim { background: linear-gradient(100deg, #880e4f, #ff4081 55%, #ad1457); }
   #cutin.gorilla { background: linear-gradient(100deg, #4e3b00, #fbc02d 55%, #8d6e00); }
+  #cutin.secret { background: linear-gradient(100deg, #5d4000, #ffc107 50%, #8d5a00); }
+  #cutin.secret .name { font-size: min(4.9vw, 7vh); }
   /* 裏技：波動砲の名前 */
   #waveName {
     display: none; position: fixed; left: 0; right: 0; bottom: 7vh; z-index: 14; text-align: center; pointer-events: none; white-space: nowrap;
     font: italic 900 min(7.8vw, 90px) sans-serif; color: #ffe81f; -webkit-text-stroke: .08em #1a1200; paint-order: stroke fill; text-shadow: 0 .07em 0 #7a5200;
     animation: waveName .45s cubic-bezier(.2,1.4,.4,1) both;
   }
-  /* 裏技：合体ムービーの文字（機体の名前など。出すたびに作り直して、動きを最初から見せる） */
-  #gattaiName { display: none; position: fixed; left: 0; right: 0; bottom: 8vh; z-index: 14; text-align: center; pointer-events: none; white-space: nowrap; }
-  #gattaiName b { display: inline-block; font: italic 900 min(7vw, 84px) sans-serif; color: var(--c, #ffe81f); -webkit-text-stroke: .09em #10081f; paint-order: stroke fill; text-shadow: 0 .07em 0 #0008; animation: waveName .3s cubic-bezier(.2,1.4,.4,1) both; }
-  #gattaiName.big b { font-size: min(6.8vw, 100px); }
   #whiteOut { position: fixed; inset: 0; z-index: 14; background: #f3ecd9; opacity: 0; pointer-events: none; }
   @keyframes waveName { from { transform: translateX(-100%) skewX(-20deg); } to { transform: none; } }
   #cutin .lines { /* 後ろを流れる集中線 */
@@ -390,7 +388,7 @@
   <div><b>SPACE</b>投げる</div>
   <div class="shout"><b>C</b>叫ぶ</div>
 </div>
-<div id="cutin"><div class="lines"></div><div class="name"></div></div><div id="cutinHero"></div><div id="whiteOut"></div><div id="gattaiName"></div><div id="waveName">スタッフロール波動砲！！</div>
+<div id="cutin"><div class="lines"></div><div class="name"></div></div><div id="cutinHero"></div><div id="whiteOut"></div><div id="waveName">スタッフロール波動砲！！</div>
 <div id="buffBanner"></div>
 <div id="buffGauge"><div id="buffGaugeFill"></div></div>
 <div id="timer"></div>
@@ -618,8 +616,6 @@ const SE_FILES = {
   bigboom:   { file: null, volume: 0.32 }, // クリア：顔面隕石が空の彼方で大爆発
   hatch:     { file: null, volume: 0.08 }, // 裏技：黄金のハッチが開いている間の「ふぁー」「キラキラキラ…」（くり返し）
   fanfare:   { file: null, volume: 0.20 }, // 裏技：8秒の長押しがたまった
-  jet:       { file: null, volume: 0.22 }, // 裏技の合体：3体が飛んでいく「ゴォォッ」
-  gashin:    { file: null, volume: 0.36 }, // 裏技の合体：体がつながる「ガシンッ！」
   beam:      { file: null, volume: 0.15 }, // 裏技のスタッフロール波動砲
   vanish:    { file: null, volume: 0.22 }, // 顔面隕石が光の中に消えていく
   shout:     { file: null, volume: 0.05 }, // C で叫んでいる間（くり返し）
@@ -1778,9 +1774,9 @@ fusion.visible = false;
 player.add(fusion);
 
 // --- 変身のカットイン。3Dモデルの全身を、始めに1回だけ写真に撮って使う
-const CUTIN_NAMES = { speed: 'モアイ', aim: 'ピッチングマシン', gorilla: 'ゴリラ' };
+const CUTIN_NAMES = { speed: 'モアイ', aim: 'ピッチングマシン', gorilla: 'ゴリラ', secret: 'ピッチングモアイゴリラ' };
 const cutinHero = document.getElementById('cutinHero');
-const heroShots = {}; // normal（いつもの姿）/ speed / aim / gorilla
+const heroShots = {}; // normal（いつもの姿）/ speed / aim / gorilla / secret
 {
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   const SIZE = 640;
@@ -1824,6 +1820,9 @@ const heroShots = {}; // normal（いつもの姿）/ speed / aim / gorilla
   const o = gorilla.clone();
   o.visible = true;
   shot('gorilla', o, [-2.2, 1.0, -5], [0, 1.15, 0]);
+  const q = fusion.clone();
+  q.visible = true;
+  shot('secret', q, [3.4, 1.6, -7.6], [0, 2.25, 0]);
   r.dispose();
   r.forceContextLoss();
 }
@@ -1831,7 +1830,7 @@ function showHero(kind) { for (const k in heroShots) heroShots[k].classList.togg
 function playCutin(kind) {
   const el = document.getElementById('cutin');
   el.className = '';
-  el.querySelector('.name').innerHTML = `<small>変身！！</small>${CUTIN_NAMES[kind]}`;
+  el.querySelector('.name').innerHTML = `<small>${kind === 'secret' ? '合体変身！！' : '変身！！'}</small>${CUTIN_NAMES[kind]}`;
   void el.offsetWidth; // 続けて変身しても、最初から再生し直す
   el.className = `play ${kind}`;
 }
@@ -1873,7 +1872,7 @@ function updateHenshin(dt) {
     const onScreen = y => { const p = player.position.clone().setY(y).project(camera); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H }; };
     camera.updateMatrixWorld();
     const foot = onScreen(0), top = onScreen(2);
-    const size = Math.min(H * 0.4, W * 0.36); // 帯の中での背の高さ（帯から少しはみ出す）
+    const size = Math.min(H * 0.4, W * 0.36) * (h.changed && h.kind === 'secret' ? 1.35 : 1); // 帯の中での背の高さ（帯から少しはみ出す。裏技は砲台を担いでいる分、大きく）
     const small = THREE.MathUtils.clamp((foot.y - top.y) / size, 0.12, 1);         // 地面にいる時の大きさ
     const k = smooth(part(...HERO_IN)) - smooth(part(...HERO_OUT));                // 0 = 地面、1 = 帯の中
     const x = THREE.MathUtils.lerp(foot.x, W * 0.21 + part(0.62, 1.15) * W * 0.015, k);
@@ -1892,6 +1891,7 @@ function updateHenshin(dt) {
     moai.visible = isMoai;
     machine.visible = h.kind === 'aim';
     gorilla.visible = h.kind === 'gorilla';
+    fusion.visible = h.kind === 'secret';
     if (isMoai) { // 地面に降りた時は立たせておく
       moaiLook = moaiHop = moaiSquash = 0;
       moai.position.y = 0;
@@ -1915,6 +1915,7 @@ function updateHenshin(dt) {
   const press = arc(HERO_OUT[1], HERO_OUT[1] + 0.14) * 0.28;
   player.scale.set(1 + press * 0.6, 1 - press, 1 + press * 0.6);
   if (machine.visible) for (const w of machineWheels) w.rotation.x += dt * 25 * w.userData.dir;
+  if (fusion.visible) for (const w of fusionWheels) w.rotation.x += dt * 12 * w.userData.dir;
   updateDebris(dt);
   updateRings(dt);
   if (h.t >= HENSHIN_TIME) {
@@ -2415,7 +2416,7 @@ function updateSmalls(dt, progress) {
 // 強化アイテム（3種類：青＝モアイ、ピンク＝ピッチングマシン、黄＝ゴリラ）
 // =====================================================
 const items = [];
-const ITEM_COLORS = { speed: 0x40c4ff, aim: 0xff4081, gorilla: 0xffee00 };
+const ITEM_COLORS = { speed: 0x40c4ff, aim: 0xff4081, gorilla: 0xffee00, secret: 0xffd54a };
 function spawnItem(pos, kind) {
   const mesh = new THREE.Mesh(
     new THREE.OctahedronGeometry(0.45),
@@ -3007,16 +3008,6 @@ function makeSeWaves(SE_RATE, emit) {
       for (const [s, f, v] of grains) if (t > s && t < s + 0.4) y += sin(TAU * f * (t - s)) * exp(-(t - s) * 14) * 0.1 * v * (0.4 + k);
       return tanh(y * 1.2) * Math.min(1, t / 0.08, (d - t) / 0.03);
     });
-  }
-  { // ゴォォッ（目の前を横切るジェット。近づくと高く大きく、遠ざかると低くなる）
-    const d = 1, wide = resonator(420), low = lowpass();
-    out.jet = make(d, t => { const n = noise(), k = t / d; return tanh(1.4 * (wide(n, 1000 - 620 * k) * 1.6 + low(n, 260) * 2.2) * sin(PI * k ** 0.7) ** 1.5); });
-  }
-  { // ガシンッ！（「ガ」と重い鉄がぶつかって、すぐ「シン」と留め金がかかって響く）
-    const a = lowpass();
-    out.gashin = make(1.1, t => { const n = noise(), u = t - 0.1;
-      return tanh(1.9 * (sweep(t, 135, 42, 0.5) * exp(-t * 9) * 1.2 + a(n, 2000) * exp(-t * 28) * 1.3 + ring(t, [311, 523, 847, 1370, 2217], 8) * 0.9
-        + (u > 0 ? n * exp(-u * 60) * 0.5 + ring(u, [1480, 2350, 3520, 5100], 5) * 0.8 + sweep(u, 90, 50, 0.3) * exp(-u * 12) * 0.6 : 0))); });
   }
   { // ドーン！キラーン（重い着地と一緒に、明るいドミソの鐘が長く響いて、光の粒が降ってくる）
     const a = lowpass(), chord = [[262, 0.5], [392, 0.45], [523, 0.8], [659, 0.7], [784, 0.7], [1047, 0.6], [1568, 0.35], [2093, 0.25]];
@@ -4865,7 +4856,7 @@ document.getElementById('menuTitle').addEventListener('click', goTitle);
 //   3. モアイ・ピッチングマシン・ゴリラの全部に変身する
 //      （1 → 2 の順番は必ず守る。1 が済む前に割った小隕石は数えない。3 はいつ変身してもよい。1つ数えるたびに「カチッ」と鳴る）
 //   4. 画面の左下のすみで、スペースを8秒長押しして離す（この間、時間は止まる）
-//   5. 右側に出た黄金のハッチに入る → 3体の合体ムービー → 波動砲 → 強制クリア
+//   5. 右側に出た黄金のハッチに入る → 合体変身 → 波動砲 → 強制クリア
 // =====================================================
 const SECRET_NEED = { blasts: 3, parries: 5, speed: 1, aim: 1, gorilla: 1 };
 const SECRET_HOLD = 8;     // 長押しする秒数
@@ -5062,251 +5053,8 @@ const sparks = []; // 砲口に吸い込まれていく光の粒
   }
 }
 
-// =====================================================
-// 裏技の合体ムービー：モアイ・ピッチングマシン・ゴリラが空を飛んで、ガシン！ガシン！ガシン！と1体になる
-//   打ち上げ → 1体ずつのアップ → 集合 → 合体（3回）→ 名乗り → 船に着地（スペース / クリックで飛ばせる）
-// =====================================================
-const SKY = new THREE.Vector3(0, 170, 40);   // 撮影する場所（船のはるか上）
-const G_SOLO = 1.5, G_SOLO_LEN = 0.85;       // 1体ずつのアップが始まる秒、1体の長さ
-const G_MEET = G_SOLO + G_SOLO_LEN * 3;      // 集合が始まる秒
-const G_JOIN = G_MEET + 1.3;                 // 合体が始まる秒
-const G_HITS = [0.75, 1.65, 2.55].map(t => G_JOIN + t); // ガシン！の瞬間
-const G_POSE = G_HITS[2] + 0.45;             // 名乗りのポーズ
-const G_END = G_POSE + 2;
-const gattai = new THREE.Group();
-gattai.position.copy(SKY);
-gattai.visible = false;
-scene.add(gattai);
-const gFlyers = [];        // [モアイ, ピッチングマシン, ゴリラ]。1体ずつ飛んでいる姿
-const gRobot = fusion.clone(), gParts = {}; // 合体する姿と、その部品
-const gWheels = [], gArms = [];
-let gStreaks, gRays, gShock, gGlow;
-{
-  const flame = (r, len) => { // 足元から吹き出すジェットの炎
-    const g = new THREE.Group();
-    for (const [k, color, opacity] of [[1, 0xff6d00, 0.75], [0.6, 0xffe082, 0.95]]) {
-      const geo = new THREE.ConeGeometry(r * k, len * k, 12, 1, true);
-      geo.rotateX(Math.PI); geo.translate(0, -len * k / 2, 0);
-      g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide })));
-    }
-    return g;
-  };
-  const flyer = (model, down, color, jets) => {
-    const g = new THREE.Group(), inner = new THREE.Group();
-    model.visible = true;
-    inner.position.y = -down; // 体の真ん中を軸に回るように
-    inner.add(model); g.add(inner);
-    g.userData = { inner, jets: jets.map(([x, y, z, r, len]) => { const f = flame(r, len); f.position.set(x, y, z); inner.add(f); return f; }) };
-    const glow = g.userData.glow = addGlow(color, gattai);
-    glow.scale.setScalar(7); glow.material.opacity = 0.4; glow.visible = true;
-    gattai.add(g); gFlyers.push(g);
-    return model;
-  };
-  // 合体する姿を、部品ごとに分ける
-  gRobot.visible = true;
-  const [ape, gun] = gRobot.children, kids = [...gun.children];
-  const part = (...list) => { const g = new THREE.Group(); for (const i of list) g.add(kids[i]); gun.add(g); return g; };
-  gParts.moai = part(0, 1);                       // モアイと金の台座
-  gParts.left = part(2, 12);                      // 左のタイヤとモーター
-  gParts.right = part(3, 6, 7, 8, 9, 10, 11);     // 右のタイヤとボールのカゴ
-  gParts.barrel = part(4, 5);                     // 砲身
-  gParts.halo = part(13);                         // 金の輪
-  gWheels.push(kids[2], kids[3]);
-  const groups = o => o.children.filter(c => c.isGroup);
-  gArms.push(...groups(groups(ape)[2]).slice(0, 2)); // 右腕・左腕
-  gattai.add(gRobot);
-
-  const rider = gParts.moai.clone();
-  rider.scale.setScalar(CANNON_SIZE);
-  flyer(rider, 1.3, ITEM_COLORS.speed, [[-0.4, 0.1, 0.07, 0.24, 1.9], [0.4, 0.1, 0.07, 0.24, 1.9]]);
-  flyer(machine.clone(), 1.1, ITEM_COLORS.aim, [[0, 0.7, 0.2, 0.3, 2.2]]).userData.wheels = true;
-  const hero = flyer(gorilla.clone(), 1.2, ITEM_COLORS.gorilla, [[-0.25, 0.05, 0, 0.2, 1.8], [0.25, 0.05, 0, 0.2, 1.8]]);
-  const [armR, armL] = groups(groups(hero)[2]);
-  armR.rotation.set(Math.PI, 0, 0.05); armL.rotation.set(0.3, 0, -0.5); // 片手を突き上げて飛ぶ
-
-  // 後ろへ流れていく光の筋
-  gStreaks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.025, 5, 0.025), new THREE.MeshBasicMaterial({ color: 0xbfd8ff, transparent: true, opacity: 0.4, depthWrite: false }), 90);
-  gStreaks.frustumCulled = false;
-  gStreaks.userData.list = Array.from({ length: 90 }, () => { const a = Math.random() * 6.283, r = 4 + Math.random() * 13; return [Math.cos(a) * r, Math.random() * 44, Math.sin(a) * r, 0.7 + Math.random() * 0.6]; });
-  gattai.add(gStreaks);
-
-  // 名乗りの後ろで、ゆっくり回る金色の光
-  const c = document.createElement('canvas');
-  c.width = c.height = 512;
-  const x = c.getContext('2d'), fade = x.createRadialGradient(256, 256, 30, 256, 256, 256);
-  fade.addColorStop(0, '#ffd54aff'); fade.addColorStop(1, '#ff980000');
-  x.fillStyle = fade;
-  for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832; x.beginPath(); x.moveTo(256, 256); x.arc(256, 256, 256, a, a + 0.22); x.fill(); }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  gRays = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-  gShock = new THREE.Mesh(new THREE.RingGeometry(0.88, 1, 56), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-  gGlow = addGlow(0xffd27a, gattai);
-  gattai.add(gRays, gShock);
-}
-function gattaiText(text, color = '#ffe81f', big = false) {
-  const el = document.getElementById('gattaiName');
-  el.style.display = text ? 'block' : 'none';
-  el.className = big ? 'big' : '';
-  el.innerHTML = text ? `<b style="--c:${color}">${text}</b>` : '';
-}
-// 光の筋を dir の向きへ流す（飛んでいる向きの反対）
-const streakPose = new THREE.Object3D();
-function flowStreaks(dir, run) {
-  streakPose.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-  gStreaks.userData.list.forEach(([x, y, z, v], i) => {
-    streakPose.position.set(x, (y + run * v) % 44 - 22, z).applyQuaternion(streakPose.quaternion);
-    streakPose.updateMatrix();
-    gStreaks.setMatrixAt(i, streakPose.matrix);
-  });
-  gStreaks.instanceMatrix.needsUpdate = true;
-}
-function startGattai(s) {
-  s.step = 'gattai'; s.t = 0; s.hits = 0; s.shot = -1; s.hitAt = -9;
-  gattai.visible = true;
-  gattai.position.copy(HATCH); // 打ち上げの間だけ、ハッチが中心
-  gRobot.visible = gRays.visible = gShock.visible = gGlow.visible = gStreaks.visible = false;
-  doomLight.color.set(0xfff1dc); doomLight.position.set(-4, 5, -8); // 顔がわ（-z）から照らす
-  document.getElementById('openingSkip').style.display = 'block';
-  document.getElementById('hud').style.display = 'none';
-  playSe('jet', { rate: 0.8 });
-}
-function endGattai(s) {
-  gattai.visible = false;
-  doomLight.intensity = 0;
-  gattaiText('');
-  document.getElementById('openingSkip').style.display = 'none';
-  for (const d of debris) d.life = 0;
-  hatch.visible = confetti.visible = false;
-  player.visible = fusion.visible = true;
-  body.visible = head.visible = moai.visible = machine.visible = gorilla.visible = false;
-  player.rotation.set(0, 0, 0); player.scale.set(1, 1, 1);
-  player.position.set(0, 30, BEAM_FROM.z + 1.65 * CANNON_SIZE);
-  for (const r of rolls) if (r.state !== 'wall' && Math.hypot(r.mesh.position.x, r.mesh.position.z - 3) < 5) r.mesh.visible = false; // 目の前をあける
-  s.step = 'land'; s.t = 0;
-}
-for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, e => {
-  const s = secret.scene;
-  if (menuOpen || s?.step !== 'gattai' || s.t < 0.6 || (ev === 'keydown' && (e.repeat || !['Space', 'Enter'].includes(e.code)))) return;
-  s.skip = true;
-});
-function updateGattai(s, dt, ease) {
-  const t = s.t, now = performance.now() / 1000, sky = t >= G_SOLO;
-  const part = (a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
-  if (s.skip || t >= G_END) { endGattai(s); return; }
-  doomLight.intensity = 3;
-  // カメラ：場面の中心からの位置で決める。ガシン！の時だけ、なめらかにゆれて止まる
-  const cam = (pos, look, fov = 50) => {
-    const u = t - s.hitAt, q = u < 0.5 ? Math.sin(u * 55) * Math.exp(-u * 9) * 0.22 : 0;
-    camera.position.set(pos[0] + q * 0.4, pos[1] + q, pos[2]).add(gattai.position);
-    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
-    camera.lookAt(lookNow.set(...look).add(gattai.position));
-    for (const f of gFlyers) { // 体の色を変えないように、光はいつも体の後ろに置く
-      const glow = f.userData.glow;
-      glow.visible = f.visible;
-      glow.position.copy(f.position).add(gattai.position).sub(camera.position).setLength(3).add(f.position);
-    }
-  };
-  for (const f of gFlyers) {
-    f.userData.jets.forEach((j, i) => j.scale.set(1, 0.9 + Math.sin(now * 31 + i * 2) * 0.12, 1));
-    if (f === gFlyers[1]) for (const w of f.userData.inner.children[0].children) if (w.isGroup) w.rotation.x += dt * 25 * (w.userData.dir ?? 1);
-  }
-  for (const w of gWheels) w.rotation.x -= dt * 14;
-
-  // ===== 打ち上げ：3つの光が、らせんを描いて空へ =====
-  if (!sky) {
-    const up = t < 0.25 ? 0 : (t - 0.25) ** 2 * 34;
-    gFlyers.forEach((f, i) => {
-      const a = t * 5 + i * 2.094, r = 0.3 + Math.min(1.6, t * 2);
-      f.visible = true;
-      f.position.set(Math.cos(a) * r, -1 + Math.min(1, t * 4) + up - i * 0.5, Math.sin(a) * r);
-      f.rotation.set(0, -a, 0);
-    });
-    updateConfetti(dt, false);
-    cam([-1.5, 5.5 - 3.5 * ease(t / 0.8), 8.5], [0, 0.8 + up * 0.92, 0], 55);
-    return;
-  }
-  if (gattai.position.y !== SKY.y) { gattai.position.copy(SKY); gStreaks.visible = true; hatch.visible = confetti.visible = false; }
-
-  // ===== 1体ずつのアップ：画面の外から来て、真ん中でゆっくりになり、また飛び去る =====
-  if (t < G_MEET) {
-    const i = Math.min(2, Math.floor((t - G_SOLO) / G_SOLO_LEN)), k = (t - G_SOLO) / G_SOLO_LEN - i, f = gFlyers[i];
-    if (s.shot !== i) {
-      s.shot = i;
-      gFlyers.forEach((o, n) => o.visible = n === i);
-      gattaiText(['モアイ！', 'ピッチングマシン！', 'ゴリラ！'][i], ['#7fd8ff', '#ff7fae', '#ffe95a'][i]);
-      playSe('jet', { rate: [0.85, 1.1, 0.7][i] });
-    }
-    const v = 2 * k - 1, go = 10 * v ** 5 + 1.1 * v;
-    if (i === 0) { f.position.set(go, go * 0.15, 0); f.rotation.set(0.15, 0.35, -1.2); flowStreaks(new THREE.Vector3(-1, -0.15, 0).normalize(), t * 70); cam([-1.2, -0.9, -5.6], [0, 0.1, 0]); }
-    if (i === 1) { f.position.set(-go, go * 0.2, 0); f.rotation.set(0.1, -0.5, 0.95); flowStreaks(new THREE.Vector3(1, -0.2, 0).normalize(), t * 70); cam([1.4, 0.9, -5.6], [0, 0.1, 0]); }
-    if (i === 2) { f.position.set(0.3, go * 0.1, -go * (go > 0 ? 0.9 : 1.6)); f.rotation.set(-0.75, 0.25, 0); flowStreaks(new THREE.Vector3(0, -0.1, 1).normalize(), t * 70); cam([1.6, -1.3, -5.8], [0, 0.1, 0], 55); }
-    return;
-  }
-  flowStreaks(new THREE.Vector3(0, -1, 0), t * 60); // ここからは、ずっと上へ昇っていく
-
-  // ===== 集合：下から3体が上がってきて、輪になって回る =====
-  if (t < G_JOIN) {
-    if (s.shot !== 3) { s.shot = 3; gFlyers.forEach(f => f.visible = true); gattaiText('合体！！', '#ffffff', true); playSe('jet', { rate: 0.95 }); playSe('evolve', { vol: 0.5, rate: 1.2, inTune: true }); }
-    const k = part(G_MEET, G_JOIN), inn = ease(k * 1.8);
-    gFlyers.forEach((f, i) => {
-      const a = -0.6 + k * 4.6 + i * 2.094, r = 5.2 - 2.4 * ease(k);
-      f.position.set(Math.cos(a) * r, -14 * (1 - inn) + 1.8 + Math.sin(a * 2) * 0.3, Math.sin(a) * r);
-      f.rotation.set(0, Math.PI * 2 * k * 0.15, -Math.cos(a) * 0.25);
-    });
-    cam([0, 0.2 + k, -11.5 + k * 1.2], [0, 1.8, 0], 55);
-    return;
-  }
-
-  // ===== 合体 =====
-  if (s.shot !== 4) { s.shot = 4; gattaiText(''); gFlyers[0].visible = gFlyers[2].visible = false; gRobot.visible = true; }
-  const J = G_JOIN, [h1, h2, h3] = G_HITS, slam = (a, b) => 1 - part(a, b) ** 3; // 1 = 離れている、0 = くっついた（最後ほど速い）
-  const arm = ease(part(J, J + 0.5)); // ゴリラが両手を上げて受け止める
-  gArms.forEach((a, i) => a.rotation.set(0.2 + 2.55 * arm, 0, (i ? 1 : -1) * (0.2 - 0.7 * (1 - arm))));
-  const d1 = slam(J, h1);
-  gParts.moai.position.set(0, d1 * 11, 0); gParts.moai.rotation.y = d1 * 6.283;
-  // マシンは、光の中でばらばらになって左右へ飛び、はさみこむ
-  const split = h1 + 0.28, m = gFlyers[1];
-  m.visible = t > h1 + 0.05 && t < split;
-  if (m.visible) { const k = part(h1 + 0.05, split); m.position.set(0, 7.5 - 2.2 * ease(k), 1.5); m.rotation.set(0, k * 9, 0); m.scale.setScalar(1 - 0.35 * k); } else m.scale.setScalar(1);
-  if (!s.split && t >= split) { s.split = true; spawnDebris(SKY.clone().add(new THREE.Vector3(0, 5.3, 1.5)), 0xffca28, 14, 6, { groundY: -999, size: 0.7 }); playSe('parry', { vol: 0.7 }); }
-  gParts.left.visible = gParts.right.visible = t >= split;
-  const open = ease(part(split, split + 0.28)), d2 = slam(split + 0.3, h2), wide = open * d2 * 5, high = 4 * (1 - open);
-  for (const [o, side] of [[gParts.left, -1], [gParts.right, 1]]) { o.position.set(side * wide, high, 0); o.rotation.x = (1 - open * (1 - d2)) * 4; }
-  // 砲身は正面から口へ、金の輪は上から頭へ
-  gParts.barrel.visible = gParts.halo.visible = t >= h2 + 0.1;
-  const d3 = slam(h2 + 0.1, h3);
-  gParts.barrel.position.set(0, 0, -d3 * 12); gParts.barrel.rotation.z = 0;
-  gParts.halo.position.set(0, d3 * 7, 0);
-
-  if (s.hits < 3 && t >= G_HITS[s.hits]) { // ガシン！
-    const at = [[0, 2.5, -0.3], [0, 2.9, 0], [0, 3.35, -1.2]][s.hits];
-    s.hits++; s.hitAt = t;
-    playSe('gashin', { rate: 0.88 + s.hits * 0.08, inTune: true, echo: 0.25 });
-    gShock.position.set(...at); gGlow.position.set(...at);
-    for (const x of s.hits === 2 ? [-0.9, 0.9] : [0]) spawnDebris(SKY.clone().add(new THREE.Vector3(at[0] + x, at[1], at[2])), 0xffc83d, 12, 7, { groundY: -999, size: 0.45, up: 0.5 });
-  }
-  const u = t - s.hitAt; // ぶつかってからの時間：ぎゅっと縮んで、光の輪が広がる
-  const press = u < 0.6 ? Math.exp(-u * 9) * Math.cos(u * 22) * 0.13 : 0;
-  gRobot.scale.set(1 + press * 0.5, 1 - press, 1 + press * 0.5);
-  gShock.visible = gGlow.visible = u < 0.45;
-  gShock.quaternion.copy(camera.quaternion); gShock.scale.setScalar(0.6 + u * 11); gShock.material.opacity = Math.max(0, 0.8 * (1 - u / 0.45));
-  gGlow.scale.setScalar(5); gGlow.material.opacity = Math.max(0, 0.5 * (1 - u / 0.45));
-
-  if (t < h1 + 0.2) cam([2.2, 0.5, -6], [0, 2.5, 0]);
-  else if (t < h2 + 0.2) cam([0, 1.6, -7.6], [0, 2.6, 0]);
-  else if (t < G_POSE) cam([-4.6, 2.6, -5], [0, 2.6, -0.8]);
-  else { // 名乗り：下から見上げて、ゆっくり引く
-    const k = ease(part(G_POSE, G_END - 0.4));
-    if (!gRays.visible) { gRays.visible = true; gattaiText('ピッチングモアイゴリラ！！', '#ffe81f', true); playSe('rank', { inTune: true, echo: 0.3 }); }
-    cam([-2.8 + 1.2 * k, -0.1, -5.4 - 1.5 * k], [0, 1.95, 0]);
-    gRays.position.set(0.6, 3, 4);
-    gRays.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), t * 0.25));
-    gRays.material.opacity = 0.5 * ease(part(G_POSE, G_POSE + 0.5));
-  }
-}
-
-function startSecretFinal() {  stopAiming();
+function startSecretFinal() {
+  stopAiming();
   dropHeld();
   buffs.speed = buffs.aim = buffs.gorilla = 0;
   watchRoll = null;
@@ -5370,7 +5118,7 @@ function updateSecretScene(dt) {
     updateConfetti(dt, s.t < 0.8); // フタが閉まったら、もう出さない
     if (!s.shut && s.t >= 1.05) { s.shut = true; playSe('fit'); shake = 0.15; loopSe('quake', true, 1.2); }
     if (s.t > 1.2 && s.t < 2) { hatch.position.x = HATCH.x + (Math.random() - 0.5) * 0.12; hatch.position.z = HATCH.z + (Math.random() - 0.5) * 0.12; } // ガタガタ…
-    if (s.t >= 2) { // フタを吹き飛ばして、3体が空へ飛び出す
+    if (s.t >= 2) { // フタを吹き飛ばして、合体変身で飛び出す
       loopSe('quake', false);
       playSe('explode', { vol: 0.6 });
       shake = 0.3;
@@ -5378,36 +5126,35 @@ function updateSecretScene(dt) {
       hatchLid.rotation.x = -1.9;
       hatchLight.visible = true;
       spawnDebris(HATCH, 0xffd54a, 26, 9);
+      player.position.copy(HATCH);
+      player.visible = true;
+      player.rotation.set(0, 0, 0);
+      facing.set(0, 0, 1); // 変身が終わった時にこっちを向いているように
+      body.visible = head.visible = true;
+      moai.visible = machine.visible = gorilla.visible = fusion.visible = false;
       stats.transform++;
-      startGattai(s);
+      s.step = 'pose'; s.t = 0;
+      startHenshin('secret'); // この間は updateHenshin が動く
     }
     return;
   }
-  if (s.step === 'gattai') { updateGattai(s, dt, ease); return; }
 
-  // ===== 合体した姿で、空から船に着地 =====
-  if (s.step === 'land') {
-    const down = Math.min(1, s.t / 0.5);
-    player.position.y = 30 * (1 - down * down);
-    secretCamera(new THREE.Vector3(5, 4.4, BEAM_FROM.z + 15), lookNow.set(0, 4, -20), 60); // 次の「溜め」の始まりと同じ位置
-    if (!s.landed && down >= 1) {
-      s.landed = true; s.hitAt = s.t;
-      playSe('land', { rate: 0.7 }); playSe('explode', { vol: 0.35 });
-      shake = 0.15;
-      spawnRing(player.position, 0xffd54a, 7);
-      spawnDebris(player.position, 0x8d6e53, 22, 8);
-    }
-    const u = s.landed ? s.t - s.hitAt : 9, press = u < 0.5 ? Math.exp(-u * 9) * Math.cos(u * 20) * 0.22 : 0;
-    player.scale.set(1 + press * 0.5, 1 - press, 1 + press * 0.5);
-    if (s.t < 1.1) return;
-    player.scale.set(1, 1, 1);
+  // ===== 変身が終わったら、少しだけ見せてから発射位置へ =====
+  if (s.step === 'pose') {
+    secretCamera(hatchCam, hatchLook, CONFIG.topFov);
+    if (s.t < 0.35) return;
     s.step = 'charge'; s.t = 0;
+    hatch.visible = confetti.visible = false;
+    player.position.set(0, 0, BEAM_FROM.z + 1.65 * CANNON_SIZE);
+    player.rotation.set(0, 0, 0);
+    for (const r of rolls) if (r.state !== 'wall' && Math.hypot(r.mesh.position.x, r.mesh.position.z - 3) < 5) r.mesh.visible = false; // 目の前をあける
     s.meteorFrom = meteor.position.clone();
     meteor.material.rotation = 0;
     loopSe('quake', true, 1);
     playSe('evolve', { rate: 0.8, inTune: true });
     document.getElementById('waveName').style.display = 'block';
   }
+
   const behind = new THREE.Vector3(0, 6.6, BEAM_FROM.z + 15), far = new THREE.Vector3(0, 9, -50); // ゴリラの足元から顔面隕石まで入る位置
   porter.position.x = (Math.random() - 0.5) * 0.05; // 重さと反動でプルプルする
   for (const w of fusionWheels) w.rotation.x -= dt * (s.step === 'charge' ? 10 + s.t * 25 : 60);
