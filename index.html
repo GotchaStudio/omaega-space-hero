@@ -3987,27 +3987,25 @@ function updateClear(dt) {  const c = clearing;
     // バリアめがけて突っ込んでくる（だんだん速く）
     const r = (c.t - CLEAR_RUSH_START) / CLEAR_RUSH;
     meteor.position.lerpVectors(c.from, c.hit, r * r);
-    meteor.material.rotation += dt * 3;
+    c.rot0 ??= meteor.material.rotation % (Math.PI * 2);
+    meteor.material.rotation = THREE.MathUtils.lerp(c.rot0, Math.PI * 4, r); // ぶつかる瞬間に、ちょうど正面を向く
   } else {
     if (!c.hitDone) {
-      // ぶつかった瞬間：顔がつぶれる・止まる・揺れる
+      // ぶつかった瞬間：顔がつぶれる・揺れる（時間は止めない。止めると、かくついて見える）
       c.hitDone = true;
-      hitstop = 0.15;
       playSe('homerun', { rate: 1.12, inTune: true, echo: 1.5 }); // rate：高さ（1 が元の高さ）
       playSe('cheer', { delay: 0.2, inTune: true, echo: 0.25 }); // 弾いた瞬間に、観客がワッと湧く
       shake = 0.6;
       meteor.material.rotation = 0;
-      for (let i = 0; i < 8; i++) // バリアから火花
-        spawnDebris(new THREE.Vector3((i - 3.5) * 2.4, 1 + (i % 3) * 4, BARRIER_Z - 0.5), 0x9fe8ff, 4, 14, { size: 2.5, groundY: -80, life: 1.3 });
     }
     const b = (c.t - hitAt) / CLEAR_BOUNCE;
     if (b < 1) {
       // つぶれた顔が元に戻りながら、空の彼方へ跳ね返される
-      const squash = Math.max(0, 1 - b * 4); // 0.25秒で元の形に
+      const bt = c.t - hitAt, squash = bt < 0.05 ? bt / 0.05 : Math.exp(-(bt - 0.05) * 7); // ぎゅっとつぶれて、なめらかに元の形へ
       meteor.scale.set(26 * (1 + 0.5 * squash), 26 * (1 - 0.45 * squash), 1);
       const fly = b * b;
       meteor.position.lerpVectors(c.hit, c.away, fly);
-      meteor.material.rotation -= dt * 12; // 回りながら飛んでいく
+      meteor.material.rotation -= dt * 12 * Math.min(1, b * 4); // だんだん回りながら飛んでいく
     } else {
       // 空の彼方で大爆発 → 余韻を聞かせてから、クリア画面
       if (!c.gone) { c.gone = true; meteor.visible = false; skyBoom.position.copy(c.away); playSe('bigboom', { inTune: true, echo: 0.5 }); shake = 0.7; }
@@ -4018,8 +4016,9 @@ function updateClear(dt) {  const c = clearing;
 
   if (shake > 0) {
     shake -= dt;
-    camera.position.x += (Math.random() - 0.5) * 0.5;
-    camera.position.y += (Math.random() - 0.5) * 0.5;
+    const a = Math.max(0, shake) * 0.6; // なめらかに揺れて、だんだん収まる（でたらめに動かすと、かくついて見える）
+    camera.position.x += Math.sin(c.t * 41) * a * 0.6;
+    camera.position.y += Math.sin(c.t * 52) * a;
   }
   camera.lookAt(look);
   updateDebris(dt);
@@ -5350,6 +5349,9 @@ function loop() {
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
+// 初めて映る瞬間に引っかからないように、隠れている物（バリア・スタッフロール・爆発など）の絵も先に準備しておく
+renderer.compile(scene, camera);
+scene.traverse(o => { for (const m of [o.material ?? []].flat()) if (m.map?.image) renderer.initTexture(m.map); });
 loop();
 </script>
 </body>
