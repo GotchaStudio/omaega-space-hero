@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>スタッフロール壁ゲーム（試作）</title>
+<title>お前がスペースヒーロー</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: sans-serif; }
   #hud {
@@ -151,7 +151,10 @@
     position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
     background: rgba(10, 10, 25, .55); color: #fff; text-align: center; cursor: pointer;
   }
-  #title h1 { font-size: 56px; margin: 0 0 40px; text-shadow: 0 4px 0 #000, 0 0 24px #ff9800; }
+  /* ロゴの文字：Reggae One（SIL Open Font License 1.1）から、タイトルの字だけを抜き出した物 */
+  @font-face { font-family: 'TitleLogo'; src: url(data:font/woff2;base64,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) format('woff2'); }
+  #title h1 { margin: -26px 0 4px; line-height: 0; }
+  #titleLogo { width: min(94vw, 72vh, 900px); aspect-ratio: 1000 / 400; }
   #splash { font-size: 24px; animation: blink 1s steps(2) infinite; }
   #startBtn {
     font: bold 32px sans-serif; padding: 14px 56px; border: 4px solid #fff; border-radius: 12px;
@@ -253,7 +256,7 @@
   #titleVolume input { width: 200px; height: 28px; margin: 0; accent-color: #ff9800; cursor: pointer; }
   #titleVolume span { width: 2em; text-align: right; }
   /* ランクの取り方の一覧（文字の色は、クリア画面の #rank と同じ物を使う） */
-  #titleMain { margin-bottom: 84px; } /* 下のクレジットと重ならないように */
+  #titleMain { margin-bottom: 104px; } /* 下のクレジットと重ならないように */
   #titleRanks { display: grid; grid-template-columns: auto auto; gap: 3px 14px; align-items: center; width: max-content; max-width: 92vw; margin: 14px auto 0; padding: 10px 22px;
     border-radius: 12px; background: rgba(8, 10, 30, .6); font-size: 15px; text-align: left; cursor: default; }
   #titleRanks b { font: italic 900 22px/1.15 "Arial Black", Impact, sans-serif; text-align: center; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
@@ -270,7 +273,7 @@
   #sticker .tab:hover { transform: translate(-5px, -5px) scale(1.35); }
   #sticker .roll { display: none; position: absolute; top: -2px; bottom: -2px; width: 18px; border-radius: 5px; background: linear-gradient(90deg, #23284a, #666d9c 45%, #3a4068); box-shadow: -3px 2px 5px #0008; }
   @media (max-height: 700px) { /* 背の低い画面では、すき間をつめる */
-    #title h1 { font-size: 40px; margin-bottom: 14px; }
+    #title h1 { margin: -10px 0 0; }
     #startBtn { font-size: 24px; padding: 8px 44px; }
     #tutBtns { margin-top: 12px; }
     .tutBtn { font-size: 16px; padding: 5px 18px; }
@@ -280,6 +283,12 @@
     #titleMain { margin-bottom: 70px; }
     #titleAi { margin-bottom: 6px; }
     #titleCredit { bottom: 8px; }
+  }
+  @media (max-height: 560px) { /* とても低い画面では、ロゴを小さくして、説明の1行を省く */
+    #titleLogo { width: 52vh; }
+    #title h1 { margin-top: 0; }
+    #titleMain > p { display: none; }
+    #titleMain { margin-bottom: 100px; }
   }
   #titleCreator { font-size: 18px; margin-bottom: 6px; }
   #titleAi { font-size: 15px; margin-bottom: 22px; }
@@ -394,7 +403,7 @@
   <!-- ブラウザは「最初のクリックかキー入力」まで音を鳴らせないので、まずここで1回押してもらう -->
   <div id="splash">クリック（またはキー）ではじめる</div>
   <div id="titleMain" style="display:none">
-    <h1>スタッフロール壁ゲーム</h1>
+    <h1 aria-label="お前がスペースヒーロー"><canvas id="titleLogo"></canvas></h1>
     <button id="startBtn">スタート</button>
     <div id="tutBtns"><button id="tutBtn" class="tutBtn">操作チュートリアル</button><button id="formBtn" class="tutBtn">変身チュートリアル</button></div>
     <p>Enter / スペースでもスタート</p>
@@ -407,9 +416,9 @@
 <!-- 時間切れで出る「ゲームがクラッシュした風」の画面 -->
 <div id="crash">
   <div class="box">
-    <div class="title">スタッフロール壁ゲーム</div>
+    <div class="title">お前がスペースヒーロー</div>
     <div class="body">
-      スタッフロール壁ゲーム は動作を停止しました。<br>
+      お前がスペースヒーロー は動作を停止しました。<br>
       <small>原因：開発者の顔面がデカすぎてお前のPCはぶっ壊されました</small>
     </div>
     <div class="btns"><button id="retry">タイトルへ（T）</button></div>
@@ -417,7 +426,7 @@
 </div>
 
 <!-- チュートリアルの説明（画面上）とキャラクターのセリフ -->
-<div id="tutBar">Esc でチュートリアルをスキップ</div>
+<div id="tutBar">Esc でタイトルへ戻る</div>
 <div id="tutBubble"></div>
 <div id="countdown"></div>
 <div id="doomGlow"><div id="doomRed"></div><div id="doomWhite"></div></div>
@@ -462,6 +471,7 @@ import * as THREE from 'three';
 // 調整用の数値（ここを変えると遊び心地が変わる）
 // =====================================================
 const CONFIG = {
+  faceStyle: 'voxel',    // 顔面隕石の見た目：'voxel'（四角の積み木）か 'lowpoly'（カクカクのポリゴン）
   moveSpeed: 6,          // 主人公の移動速度（1秒あたり）
   grabDistance: 1.3,     // この距離まで近づくと自動で掴む
   aimMin: 2,             // 投げ距離の最小
@@ -519,7 +529,6 @@ const CONFIG = {
   // --- 叫びの当たり判定：前方180度の、ドームの半分の形。ゲージが溜まるほど大きくなる
   shoutRMin: 2.6,        // ゲージが空の時の半径
   shoutRMax: 7,          // ゲージが満タン直前の半径
-  shoutY: 3.4,           // 叫びのふきだしの高さ
   // --- 強化アイテム
   smallLinger: 7,        // 小隕石が着弾後に地面に残る秒数（最後の1秒は点滅）
   itemTime: 5,           // アイテムの効果時間（秒）
@@ -1091,47 +1100,352 @@ function updateRings(dt) {
 }
 
 // =====================================================
-// 開発者の顔面隕石（仮。あとで作者の画像に差し替える）
+// 開発者の顔面隕石（作者本人の写真をもとに、ボクセル＝小さな四角の積み木で作った立体）
+// 写真そのものは使っていない。形と色は、すべてここで計算して作る。
 // 空の高いところにあり、見下ろし視点では画面外なので見えない。
 // 投げるときのカメラでだけ見える。
 // =====================================================
-// shock：裏技のエンディングで使う、驚いた顔
-function makeFaceTexture(shock = false) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#e0a070';
-  g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.fill(); // 丸い顔（周りは透明）
-  if (shock) {
-    for (const x of [86, 170]) { // 見開いた目
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(x, 100, 27, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#222'; g.beginPath(); g.arc(x, 102, 8, 0, Math.PI * 2); g.fill();
-    }
-    g.strokeStyle = '#222'; g.lineWidth = 9; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(58, 66); g.lineTo(98, 52); g.moveTo(198, 66); g.lineTo(158, 52); g.stroke(); // 困りまゆ
-    g.fillStyle = '#4a1010'; g.beginPath(); g.ellipse(128, 182, 32, 42, 0, 0, Math.PI * 2); g.fill();    // あんぐり開いた口
-    g.fillStyle = '#fff'; g.fillRect(106, 146, 44, 11);
-    const shockTex = new THREE.CanvasTexture(c);
-    shockTex.colorSpace = THREE.SRGBColorSpace;
-    return shockTex;
+// mood：'calm' 真顔 / 'shout' 大きく口を開けた叫び顔 / 'kiss' 目を閉じたキス顔
+function makeVoxelHead(mood = 'calm') {
+  const shout = mood === 'shout', kiss = mood === 'kiss';
+  const TUFT = [[-1.5, 5, 7, 24.5, 8, 6.2], [3, 4, 11, 20, 6, 5], [-5, 4, -1.5, 22, 7, 4.6]]; // 跳ねた前髪（根元 x,z → 毛先 x,y,z、太さ）
+  const N = 62, C = N / 2, grid = new Map(); // 場所 → 色
+  const id = (x, y, z) => (x + C) + (y + C) * N + (z + C) * N * N;
+  const set = (x, y, z, color) => grid.set(id(x, y, z), color), has = (x, y, z) => grid.has(id(x, y, z));
+  const rnd = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const SKIN = 0xe0a273, CHEEK = kiss ? 0xe8857a : 0xde9770, SHADE = 0xc58a60, HAIR = 0x17130f, FADE = 0x4a3527, FRAME = 0x2b303c, BROW = 0x2b1f18, LIP = kiss ? 0xd9656f : 0xbd6f68, MOUTH = 0x4c1519;
+
+  // --- 岩：顔の後ろ半分を包む、ゴツゴツした岩。割れ目はマグマで光る
+  for (let x = -26; x < 26; x++) for (let y = -20; y < 30; y++) for (let z = -25; z < 1; z++) {
+    const px = x + 0.5, py = y - 5, pz = z + 4; // 真ん中を少し上げて、跳ねた前髪の先まで岩を背負わせる（黒い髪が宇宙にまぎれないように）
+    const bump = Math.sin(px * 0.55 + 1) * Math.sin(py * 0.6) * 1.1 + Math.sin(pz * 0.7 + px * 0.3) * 0.8 + rnd(x >> 1, y >> 1, z >> 1) * 1.3;
+    if (Math.hypot(px, py, pz * 1.15) > 22 + bump) continue;
+    const crack = Math.abs(Math.sin(px * 0.33 + Math.sin(py * 0.4) * 1.3) + Math.sin(py * 0.36 + pz * 0.3));
+    set(x, y, z, crack < 0.1 ? 0xffd75a : crack < 0.22 ? 0xff7a1c : [0x8f7a6e, 0x7f6b61, 0x9d877a][Math.floor(rnd(x, y, z) * 3)]);
   }
-  g.fillStyle = '#222';
-  g.beginPath(); g.arc(90, 105, 16, 0, Math.PI * 2); g.arc(166, 105, 16, 0, Math.PI * 2); g.fill();
-  g.lineWidth = 10; g.beginPath(); g.arc(128, 160, 40, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
-  const tex = new THREE.CanvasTexture(c);
+
+  // --- 頭：上から r 段目（0〜33）の横幅
+  const WIDTH = [[0, 5.2], [1, 7.4], [3, 9.4], [6, 10.8], [10, 11.4], [20, 12.2], [24, 12.2], [27, 11.4], [30, 9.6], [32, 7.4], [33, 5.6]];
+  const width = r => { for (let i = 1; i < WIDTH.length; i++) if (r <= WIDTH[i][0]) { const [a, wa] = WIDTH[i - 1], [b, wb] = WIDTH[i]; return wa + (wb - wa) * (r - a) / (b - a); } return 5; };
+  const ZC = 3, rowY = r => 16 - r;
+  for (let r = 0; r < 34; r++) {
+    const w = width(r), y = rowY(r);
+    for (let x = -13; x < 13; x++) for (let z = -12; z < 16; z++) {
+      const px = x + 0.5, pz = z + 0.5 - ZC, ax = Math.abs(px);
+      if ((ax / w) ** 2.7 + (Math.abs(pz) / (w * 0.95)) ** 2.7 > 1) continue;
+      let color = SKIN;
+      if (Math.hypot((ax - 7.5) / 3.6, (r - 20) / 2.8) < 1) color = CHEEK;
+      if (r > 30) color = SHADE;
+      const side = ax > w * 0.84 || pz < 1;                         // こめかみから後ろ
+      if (r < 5 + Math.max(0, ax - 6.5) * 0.7 + (ax < 1 ? 2 : ax < 2 ? 1 : 0) || (side && r < 13) || (pz < -2 && r < 25)) color = HAIR; // 短く刈った黒い髪
+      else if (side && r < 17) color = FADE;                        // もみあげは、だんだん薄く
+      set(x, y, z, color);
+    }
+  }
+  for (const [bx, bz, tx, ty, tz, thick] of TUFT) for (let i = 0; i <= 40; i++) { // てっぺんで、くるんと跳ねた髪
+    const k = i / 40, R = thick * (1 - k) ** 0.75, cx = bx + (tx - bx) * k * k, cy = 14 + (ty - 14) * k, cz = bz + (tz - bz) * k * k;
+    for (let x = Math.floor(cx - R); x <= cx + R; x++) for (let z = Math.floor(cz - R); z <= cz + R; z++)
+      if (Math.hypot(x + 0.5 - cx, z + 0.5 - cz) <= Math.max(0.75, R)) set(x, Math.floor(cy), z, HAIR);
+  }
+
+  // --- 顔の部品：正面の表面に色を塗る（d = 0）／ d マスぶん盛り上げる。左右は a マス目（0 が真ん中）で、両側いっぺんに作る
+  const front = {};
+  for (let r = 0; r < 34; r++) for (let x = -13; x < 13; x++) { let z = 16; while (z > -12 && !has(x, rowY(r), z)) z--; front[x + ',' + r] = z; }
+  const dot = (x, r, color, d = 0) => { const z = front[x + ',' + r]; for (let i = Math.min(0, d); i <= d; i++) set(x, rowY(r), z + i, color); };
+  const pair = (a0, a1, r, color, d = 0) => { for (let a = a0; a <= a1; a++) { dot(a, r, color, d); dot(-1 - a, r, color, d); } };
+
+  // 耳
+  for (let r = 15; r < 21; r++) for (let z = 1; z < 4; z++) { set(12, rowY(r), z, SHADE); set(-13, rowY(r), z, SHADE); }
+
+  if (shout) { // 見開いた目と、上がった眉
+    pair(2, 7, 9, BROW, 1); pair(3, 6, 8, BROW, 1); pair(8, 8, 10, BROW, 1);
+    pair(2, 7, 12, 0x8a5a42);
+    for (let r = 13; r < 17; r++) pair(r === 13 || r === 16 ? 3 : 2, r === 13 || r === 16 ? 6 : 7, r, 0xf7f4ec);
+    pair(4, 5, 14, 0x15100e); pair(4, 5, 15, 0x15100e);
+    pair(3, 6, 17, SHADE);
+  } else if (kiss) { // うっとり閉じた目
+    pair(2, 7, 9, BROW, 1); pair(1, 8, 10, BROW, 1); pair(9, 9, 11, BROW);
+    pair(3, 6, 14, SHADE); pair(3, 6, 15, SHADE);
+    pair(2, 2, 15, 0x2b1f18); pair(7, 7, 15, 0x2b1f18); pair(3, 6, 16, 0x2b1f18);
+  } else {     // 眠そうな、じとっとした目と、太い眉
+    pair(2, 7, 10, BROW, 1); pair(1, 8, 11, BROW, 1); pair(9, 9, 12, BROW);
+    pair(2, 7, 14, 0x7d4f39);
+    pair(2, 7, 15, 0xf2ede4); pair(3, 6, 16, 0xf2ede4);
+    pair(4, 5, 15, 0x15100e); pair(4, 5, 16, 0x15100e);
+    pair(3, 6, 17, SHADE);
+  }
+  // 鼻
+  for (let r = 15; r < 19; r++) pair(0, 0, r, SKIN, 1);
+  pair(0, 1, 19, SKIN, 2); pair(0, 1, 20, 0xe5a07c, 3); pair(2, 2, 20, SKIN, 1);
+  pair(0, 2, 21, SKIN, 2); pair(1, 1, 21, 0x3a1d16, 2);
+
+  if (shout) {
+    const half = [5, 6, 6, 6, 5, 5, 4]; // 口：23〜29段目をくりぬく
+    half.forEach((h, i) => {
+      const r = 23 + i;
+      for (let x = -1 - h; x <= h; x++) {
+        const z = front[x + ',' + r], a = x < 0 ? -1 - x : x;
+        for (let d = 0; d < 4; d++) grid.delete(id(x, rowY(r), z - d));
+        for (let d = 4; d < 7; d++) set(x, rowY(r), z - d, MOUTH);
+        if (i < 2 && a < h) set(x, rowY(r), z - 1, 0xf6efd9);                          // 上の歯
+        if (i === 6 && a < h) set(x, rowY(r), z - 1, 0xf6efd9);                        // 下の歯
+        if (i >= 4 && i < 6 && a < 4) for (let d = 2; d < 5; d++) set(x, rowY(r), z - d, 0xcf6a70); // 舌
+      }
+      pair(h + 1, h + 1, r, LIP);
+    });
+    pair(0, 4, 30, LIP, 1);
+  } else if (kiss) { // チュッと突き出した、くちびる
+    pair(0, 1, 24, LIP, 2); pair(0, 2, 25, LIP, 4); pair(2, 2, 26, LIP, 4); pair(0, 2, 27, LIP, 4); pair(0, 1, 28, LIP, 2);
+    pair(0, 1, 26, 0x7a2f3a, 3);
+  } else {
+    pair(0, 2, 24, LIP); pair(0, 4, 25, 0x7a3a38); pair(0, 3, 26, 0xc97d75, 1); // くちびる
+  }
+
+  // メガネ：顔の少し前に浮かべたフレームと、耳にかかるつる
+  {
+    const top = shout ? 12 : 13, bottom = 18, z = front['1,15'] + 2, put = (a, r, z) => { set(a, rowY(r), z, FRAME); set(-1 - a, rowY(r), z, FRAME); };
+    for (let a = 2; a < 9; a++) { put(a, top, z); put(a, bottom, z); }
+    for (let r = top + 1; r < bottom; r++) { put(1, r, z); put(9, r, z); }
+    put(0, top + 1, z);                                             // 真ん中のつなぎ
+    for (let k = z; k > 2; k--) put(k > z - 2 ? 10 : k > z - 5 ? 11 : 12, top + 1, k); // つる（顔に沿って、少しずつ外へ）
+  }
+
+  // --- 積み木を1つの形にまとめる。外から見える面だけ作って軽くする。影は面の向きごとの明るさで付ける
+  const pos = [], col = [], index = [], color = new THREE.Color();
+  const FACES = [ // 向き、明るさ、四隅
+    [[0, 0, 1], 1, [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]], [[0, 0, -1], 0.6, [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]],
+    [[1, 0, 0], 0.72, [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]]], [[-1, 0, 0], 0.72, [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]]],
+    [[0, 1, 0], 1.18, [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]]], [[0, -1, 0], 0.52, [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
+  ];
+  for (const [key, hex] of grid) {
+    const x = key % N - C, y = Math.floor(key / N) % N - C, z = Math.floor(key / N / N) - C;
+    const glowing = hex === 0xffd75a || hex === 0xff7a1c, tint = 0.95 + rnd(x, y, z) * 0.1; // 1つずつ、少しだけ明るさを変える
+    for (const [[nx, ny, nz], light, corners] of FACES) {
+      if (has(x + nx, y + ny, z + nz)) continue;
+      const base = pos.length / 3;
+      for (const [cx, cy, cz] of corners) {
+        // 角のまわりに積み木があれば少し暗く（くぼみの影）
+        const sx = cx * 2 - 1, sy = cy * 2 - 1, sz = cz * 2 - 1;
+        const around = nx ? [[nx, sy, 0], [nx, 0, sz], [nx, sy, sz]] : ny ? [[sx, ny, 0], [0, ny, sz], [sx, ny, sz]] : [[sx, 0, nz], [0, sy, nz], [sx, sy, nz]];
+        const dark = around.filter(([dx, dy, dz]) => has(x + dx, y + dy, z + dz)).length;
+        color.setHex(hex).multiplyScalar(glowing ? 1.1 : light * tint * (1 - dark * 0.13));
+        pos.push((x + cx) / 50, (y + cy - 5) / 50, (z + cz) / 50); // 岩の端まで、ちょうど大きさ 1 に収める
+        col.push(color.r, color.g, color.b);
+      }
+      index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(index);
+  return geo;
+}
+
+// ローポリ版：少ない面（三角形）をカクカクつないだ顔。昔のゲーム機のポリゴンのような見た目
+function makeLowpolyHead(mood = 'calm') {
+  const shout = mood === 'shout', kiss = mood === 'kiss';
+  const TUFT = [[-1.5, 4, 7.5, 24.5, 8, 6.6], [3, 4, 11.5, 20, 6, 5.4], [-5, 4, -2, 22, 7, 5]]; // 跳ねた前髪（根元 x,z → 毛先 x,y,z、太さ）
+  const SKIN = 0xe3a678, CHEEK = kiss ? 0xea8a7e : 0xdf9a76, HAIR = 0x1c1714, FADE = 0x59412f, BROW = 0x2b1f18, LIP = kiss ? 0xdd6a74 : 0xc0736b, MOUTH = 0x4c1519, TEETH = 0xf6efd9, FRAME = 0x343a46;
+  const ZC = 3, pos = [], col = [], color = new THREE.Color(), LIGHT = new THREE.Vector3(-0.45, 0.65, 0.8).normalize();
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), rnd = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  // 面を1枚足す。out：外側の方向（裏返しにならないように向きをそろえる）。明るさは、面の向きと光で決める
+  const tri = (a, b, c, hex, out, glow = false) => {
+    const n = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+    if (n.dot(out) < 0) { [b, c] = [c, b]; n.negate(); }
+    color.setHex(hex).multiplyScalar(glow ? 1.1 : 0.36 + 0.76 * Math.max(0, n.dot(LIGHT)));
+    for (const p of [a, b, c]) { pos.push(p.x / 50, (p.y - 5) / 50, p.z / 50); col.push(color.r, color.g, color.b); }
+  };
+  const fan = (pts, hex, out) => { for (let i = 1; i < pts.length - 1; i++) tri(pts[0], pts[i], pts[i + 1], hex, out); };
+  const FRONT = V(0, 0, 1), flip = p => V(-p.x, p.y, p.z), both = f => { f(p => p); f(flip); }; // both：左右にいっぺんに作る
+  const bar = (p, q, thick, hex) => { // p から q への、細い棒
+    const dir = q.clone().sub(p).normalize(), side = Math.abs(dir.z) > 0.9 ? V(1, 0, 0) : V(0, 0, 1), up = dir.clone().cross(side).normalize().multiplyScalar(thick / 2);
+    side.copy(up).cross(dir).normalize().multiplyScalar(thick / 2);
+    const ring = o => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => o.clone().addScaledVector(up, a).addScaledVector(side, b));
+    const A = ring(p), B = ring(q), mid = p.clone().add(q).multiplyScalar(0.5);
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, quad = [A[i], A[j], B[j], B[i]]; fan(quad, hex, quad[0].clone().add(quad[2]).multiplyScalar(0.5).sub(mid)); }
+    fan(A, hex, dir.clone().negate()); fan(B, hex, dir);
+  };
+
+  // --- 岩：後ろ半分を包む、カクカクの岩。ところどころの面がマグマで光る
+  const rock = new THREE.IcosahedronGeometry(22.5, 2).attributes.position;
+  const rockPoint = i => {
+    const p = V(rock.getX(i), rock.getY(i), rock.getZ(i)), key = Math.round(p.x * 7) + Math.round(p.y * 13) * 3 + Math.round(p.z * 11) * 5;
+    p.multiplyScalar(0.92 + rnd(key) * 0.17);
+    if (p.z > 0) p.z *= 0.25; // 前は平らにして、顔をじゃましない
+    p.z -= 3; p.y += 5.5;
+    return p;
+  };
+  for (let i = 0; i < rock.count; i += 3) {
+    const a = rockPoint(i), b = rockPoint(i + 1), c = rockPoint(i + 2), k = rnd(i + 5), out = a.clone().add(b).add(c).add(V(0, 0, 12));
+    tri(a, b, c, k < 0.1 ? 0xffd75a : k < 0.24 ? 0xff7a1c : [0x8a7468, 0x78645a, 0x9a8274][i % 9 / 3], out, k < 0.24);
+  }
+
+  // --- 頭：横の輪っか（高さ, 横幅）を、上から順につなぐ。12 と 13 の間が口の中
+  const ROWS = [[17.2, 4.6], [15.4, 8.8], [11.6, 10.7], [8, 11.3], [5, 11.6], [3.6, 11.7], [1.8, 11.9], [-0.8, 12.1], [-3, 12.4], [-5.2, 12.4], [-6.7, 12.3],
+    ...(shout ? [[-7.7, 12.2], [-8.7, 12], [-14, 11], [-15.4, 10.3], [-16.6, 9], [-18.4, 6]] : [[-8.2, 12], [-9.6, 11.7], [-9.6, 11.7], [-11.3, 11.1], [-14, 9.5], [-17, 6]])];
+  const ANGLE = [0, 11, 23, 38, 54, 71, 90, 116, 146, 180].map(a => a * Math.PI / 180); // 正面の真ん中 → 横 → 真後ろ
+  const bump = { // 「輪っか,縦の列」ごとの、前への盛り上がり（鼻・眉の骨・目のくぼみ・頬・くちびる・あご）
+    '4,1': 0.4, '4,2': 0.5, '5,1': 0.4, '5,2': 0.5, '5,3': 0.4, '6,2': -0.8, '6,3': -0.7, '7,2': -0.6, '7,3': -0.5,
+    '6,0': 0.6, '7,0': 1.6, '8,0': 2.7, '9,0': 4.7, '10,0': 0.7, '8,1': 1.2, '9,1': 3, '10,1': 0.5, '8,3': 0.5, '8,4': 0.5, '9,3': 0.5,
+    '11,0': 0.5, '12,0': 0.7, '12,1': 0.5, '13,0': 0.7, '13,1': 0.5, '14,0': 0.2, '15,0': 1, '15,1': 0.8,
+  };
+  const grid = ROWS.map(([y, w], i) => ANGLE.map((a, j) => {
+    const s = Math.sin(a), c = Math.cos(a), jag = i < 2 ? (rnd(i * 10 + j) - 0.5) * 0.9 : 0; // 頭のてっぺんは少しギザギザ
+    return V(j === 9 ? 0 : w * s ** 0.8, y + jag, ZC + w * 0.95 * Math.sign(c) * Math.abs(c) ** 0.8 + (bump[i + ',' + j] ?? 0));
+  }));
+  const surf = (x, y) => { // 顔の表面の z（目や眉を貼る場所）
+    let w = 12; for (let i = 1; i < ROWS.length; i++) if (y <= ROWS[i - 1][0] && y >= ROWS[i][0]) w = ROWS[i][1];
+    return ZC + w * 0.95 * (1 - (Math.abs(x) / w) ** 2.5) ** 0.4;
+  };
+  const mouthCols = shout ? 3 : 2;
+  both(m => {
+    for (let i = 0; i < ROWS.length - 1; i++) for (let j = 0; j < 9; j++) {
+      if (i === 12 && j < mouthCols) continue; // 口の穴
+      if (i === 12 && !shout) continue;
+      let hex = SKIN;
+      if ((i === 11 || i === 13) && j < mouthCols && !kiss) hex = LIP;
+      else if ((i === 7 || i === 8) && (j === 3 || j === 4)) hex = CHEEK;
+      if (i < 2 || (i === 2 && j > 3) || (i < 5 && j > 4) || (i < 10 && j > 6)) hex = HAIR;
+      else if (i < 7 && j === 5) hex = FADE;
+      const q = [grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]].map(m);
+      const out = q[0].clone().add(q[2]).multiplyScalar(0.5).sub(V(0, q[0].y, ZC));
+      if ((i + j) % 2) { tri(q[0], q[1], q[2], hex, out); tri(q[0], q[2], q[3], hex, out); }
+      else { tri(q[0], q[1], q[3], hex, out); tri(q[1], q[2], q[3], hex, out); }
+    }
+    for (let j = 0; j < 9; j++) { // てっぺんと、あごの下のふた
+      tri(m(grid[0][j]), m(grid[0][j + 1]), V(0, 18, ZC), HAIR, V(0, 1, 0));
+      tri(m(grid[16][j]), m(grid[16][j + 1]), V(0, ROWS[16][0] - 0.5, ZC), SKIN, V(0, -1, 0));
+    }
+    // 耳
+    const ear = [V(12.6, 2.4, 2.5), V(13.6, 1.6, 1), V(13.4, -2.2, 1), V(12.4, -3.6, 2.5)].map(m), back = [V(11, 1.8, 0), V(11.4, -3, 0)].map(m);
+    fan(ear, SKIN, m(V(0.4, 0, 1))); tri(ear[0], ear[1], back[0], SKIN, V(0, 1, 0)); fan([ear[1], ear[2], back[1], back[0]], SKIN, m(V(1, 0, -1)));
+    // 眉
+    const by = shout ? 2.3 : kiss ? 1.2 : 0, B = (x, y, d = 1) => V(x, y + by, surf(x, 4) + d);
+    fan([B(5.6, 4.6, 2), B(1.8, 3.7, 1.5), B(1.6, 5.1, 1.5), B(5.5, 6.2, 2), B(8.9, 5.2, 1.8), B(9.2, 4, 1.8)].map(m), BROW, FRONT);
+    // 目：白目 → 黒目 → まぶた
+    const E = (x, y, d) => m(V(x, y, surf(x, 1) + d));
+    if (shout) {
+      fan([E(2.4, 1.2, 0.5), E(3.6, 3.3, 0.5), E(6.4, 3.4, 0.6), E(7.9, 1.3, 0.8), E(6.5, -1, 0.6), E(3.7, -1, 0.5)], 0xfbf8f0, FRONT);
+      fan([E(4.2, 1.1, 0.8), E(4.6, 2.1, 0.8), E(5.6, 2.1, 0.8), E(6, 1.1, 0.8), E(5.6, 0.2, 0.8), E(4.6, 0.2, 0.8)], 0x15100e, FRONT);
+    } else if (kiss) { // うっとり閉じた目
+      fan([E(2.4, 0.6, 0.5), E(3.6, 2, 0.5), E(6.5, 2, 0.6), E(7.8, 0.7, 0.8), E(6.4, -0.6, 0.6), E(3.8, -0.6, 0.5)], 0xc98f68, FRONT);
+      [[2.2, 0.8], [3.7, -0.5], [6.4, -0.5], [8, 0.9]].forEach(([x, y], i, all) => { if (i) bar(E(...all[i - 1], 0.9), E(x, y, 0.9), 0.55, BROW); });
+    } else {
+      fan([E(2.3, 0.2, 0.5), E(3.4, 1.4, 0.5), E(6.6, 1.5, 0.6), E(8, 0.4, 0.8), E(6.5, -0.5, 0.6), E(3.7, -0.6, 0.5)], 0xf5f0e8, FRONT);
+      fan([E(4.1, 1.5, 0.8), E(6, 1.5, 0.8), E(6, 0.2, 0.8), E(5.5, -0.5, 0.8), E(4.6, -0.5, 0.8), E(4.1, 0.2, 0.8)], 0x15100e, FRONT);
+      fan([E(2, 0.6, 1), E(3.3, 2.2, 1), E(6.8, 2.3, 1.1), E(8.5, 0.7, 1.2), E(6.6, 1.3, 1.1), E(3.5, 1.2, 1)], 0xb57d5a, FRONT);
+    }
+    // 鼻の穴
+    const nose = grid[9][0].clone().add(grid[9][1]).add(grid[10][0]).add(grid[10][1]).multiplyScalar(0.25);
+    fan([V(0.6, 0.1, 0.5), V(1.7, 0.3, 0.2), V(1.8, -0.4, 0), V(0.8, -0.5, 0.2)].map(p => m(V(p.x, nose.y + p.y, nose.z + p.z + 0.35))), 0x3a1d16, FRONT);
+    // メガネ：角の丸い四角のフレームと、耳にかかるつる
+    const gy = shout ? 1.1 : 0.4, gz = 15.6, hy = shout ? 3.5 : 2.9;
+    const rim = [[1.9, hy - 1], [2.9, hy], [8.6, hy], [9.8, hy - 1], [9.6, -hy + 1.2], [8.2, -hy], [3.6, -hy], [2.3, -hy + 1.3]].map(([x, y]) => m(V(x, gy + y, gz - Math.max(0, x - 6) * 0.35)));
+    rim.forEach((p, i) => bar(p, rim[(i + 1) % rim.length], 0.5, FRAME));
+    bar(rim[3], m(V(12.5, gy + hy - 1.2, gz - 3.4)), 0.6, FRAME);
+    bar(m(V(12.5, gy + hy - 1.2, gz - 3.4)), m(V(12.9, 1.8, 2)), 0.6, FRAME);
+  });
+  bar(V(-2, shout ? 3.2 : 1.9, 15.9), V(2, shout ? 3.2 : 1.9, 15.9), 0.5, FRAME); // メガネの真ん中
+  // てっぺんで、くるんと跳ねた髪と、おでこの真ん中のとがった生え際
+  for (const [bx, bz, tx, ty, tz, thick] of TUFT) {
+    const ring = k => Array.from({ length: 6 }, (_, i) => V(bx + (tx - bx) * k * k + Math.cos(i * Math.PI / 3) * thick * (1 - k * 0.75), 14 + (ty - 14) * k, bz + (tz - bz) * k * k + Math.sin(i * Math.PI / 3) * thick * (1 - k * 0.75)));
+    const A = ring(0), B = ring(0.55), tip = V(tx, ty, tz), core = A[0].clone().add(A[3]).multiplyScalar(0.5);
+    for (let i = 0; i < 6; i++) {
+      const j = (i + 1) % 6, out = A[i].clone().add(A[j]).multiplyScalar(0.5).sub(core);
+      fan([A[i], A[j], B[j], B[i]], HAIR, out); tri(B[i], B[j], tip, HAIR, out);
+    }
+  }
+  fan([V(-3.6, 12, surf(3.6, 11.5) + 0.4), V(3.6, 12, surf(3.6, 11.5) + 0.4), V(0, 9, surf(0, 9) + 0.5)], HAIR, FRONT);
+  // 口
+  if (shout) {
+    const top = grid[12].slice(0, 4), low = grid[13].slice(0, 4);
+    const ring = [...top.slice(1).reverse().map(flip), ...top, ...low.slice().reverse(), ...low.slice(1).map(flip)], mid = V(0, -11.3, 13);
+    const deep = ring.map(p => V(p.x * 0.85, mid.y + (p.y - mid.y) * 0.85, p.z - 4));
+    ring.forEach((p, i) => { const j = (i + 1) % ring.length; fan([p, ring[j], deep[j], deep[i]], 0x8a3a38, mid.clone().sub(p).setZ(0.5)); });
+    deep.forEach((p, i) => tri(p, deep[(i + 1) % deep.length], V(0, mid.y, 9), MOUTH, FRONT));
+    const strip = (row, y, k) => { for (let j = 0; j < 3; j++) both(m => fan([row[j], row[j + 1], V(row[j + 1].x * k, y, row[j + 1].z - 0.8), V(row[j].x * k, y, row[j].z - 0.8)].map(p => m(V(p.x * 0.97, p.y, p.z - 0.5))), TEETH, FRONT)); };
+    strip(top, -10.5, 0.95); strip(low, -12.9, 0.9); // 上の歯・下の歯
+    fan([V(-4, -13.2, 11.4), V(-3, -11.6, 10.6), V(0, -11.1, 11), V(3, -11.6, 10.6), V(4, -13.2, 11.4), V(0, -13.8, 13)], 0xcf6a70, FRONT); // 舌
+  } else if (kiss) { // チュッと突き出した、くちびる
+    const oval = (w, h, z) => Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5; return V(Math.cos(a) * w, -10 + Math.sin(a) * h, z); });
+    const z = surf(0, -10), rings = [oval(4.2, 3.3, z - 0.6), oval(3.3, 2.7, z + 3.2), oval(1.1, 0.8, z + 3.8)], end = oval(1, 0.7, z + 2.6);
+    for (let k = 0; k < 2; k++) rings[k].forEach((p, i) => {
+      const j = (i + 1) % 10, out = V(p.x, p.y + 10, k ? 6 : 1.5);
+      fan([p, rings[k][j], rings[k + 1][j], rings[k + 1][i]], LIP, out);
+    });
+    fan(end.map(p => V(p.x, p.y, z + 3.85)), 0x7a2f3a, FRONT);
+  } else {
+    const line = grid[12].slice(0, 3), up = [...line.slice(1).reverse().map(flip), ...line].map(p => V(p.x * 1.08, p.y + 0.25, p.z + 0.25));
+    up.forEach((p, i) => { if (i) fan([up[i - 1], p, V(p.x, p.y - 0.5, p.z), V(up[i - 1].x, up[i - 1].y - 0.5, up[i - 1].z)], 0x7a3a38, FRONT); });
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return geo;
+}
+
+// 立体を撮って、背景が透明な1枚の絵（canvas）にする
+function shootRoom(room, cam, size) {
+  const target = new THREE.WebGLRenderTarget(size, size, { samples: 4 }), data = new Uint8Array(size * size * 4);
+  const oldColor = renderer.getClearColor(new THREE.Color()), oldAlpha = renderer.getClearAlpha();
+  renderer.setClearColor(0, 0);
+  renderer.setRenderTarget(target);
+  renderer.clear();
+  renderer.render(room, cam);
+  renderer.readRenderTargetPixels(target, 0, 0, size, size, data);
+  renderer.setRenderTarget(null);
+  renderer.setClearColor(oldColor, oldAlpha);
+  target.dispose();
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d'), img = g.createImageData(size, size);
+  const bright = Array.from({ length: 256 }, (_, v) => { v /= 255; return 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055); }); // 画面用の明るさに直す
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { // 上下が逆に届くので、ひっくり返す
+    const from = ((size - 1 - y) * size + x) * 4, to = (y * size + x) * 4;
+    for (let k = 0; k < 3; k++) img.data[to + k] = bright[data[from + k]];
+    img.data[to + 3] = data[from + 3];
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+// 立体の顔を正面から撮る（クラッシュ画面と、裏技で消えていく顔に使う）
+function shootHead(geo, size = 512) {
+  const room = new THREE.Scene(), cam = new THREE.OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 0.1, 10), mat = new THREE.MeshBasicMaterial({ vertexColors: true });
+  cam.position.z = 3;
+  room.add(new THREE.Mesh(geo, mat));
+  const tex = new THREE.CanvasTexture(shootRoom(room, cam, size));
   tex.colorSpace = THREE.SRGBColorSpace;
+  mat.dispose();
   return tex;
 }
-// スプライト = いつもカメラの方を向く1枚の板。顔の画像はこれに貼る。
-// 作者の顔画像ができたら、makeFaceTexture() の代わりに
-//   new THREE.TextureLoader().load('face.png')
-// を map に渡せば差し替わる（周りが透明なPNGがおすすめ）。
-const meteor = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeFaceTexture() }));
-meteor.scale.set(26, 26, 1); // 隕石の大きさ
+
+const makeHead = (new URLSearchParams(location.search).get('face') ?? CONFIG.faceStyle) === 'lowpoly' ? makeLowpolyHead : makeVoxelHead; // アドレスの後ろに ?face=lowpoly を付けても切りかわる（確認用）
+const headGeo = makeHead(), shoutGeo = makeHead('shout'), kissGeo = makeHead('kiss'), shoutPicture = shootHead(shoutGeo);
+// meteor は「どこに・どの大きさで・どれだけ回っているか」を持つ目印。見た目は meteorHead で、描く直前に updateMeteorHead() がそろえる
+const meteor = new THREE.Object3D();
+meteor.material = { rotation: 0, color: new THREE.Color(1, 1, 1), map: shoutPicture };
+const METEOR_SIZE = 30; // 隕石の大きさ（岩の端から端まで）
+meteor.scale.set(METEOR_SIZE, METEOR_SIZE, 1);
 const METEOR_START = new THREE.Vector3(0, 90, -160); // 最初の位置（遠い空）
 const METEOR_END = new THREE.Vector3(0, 28, -45);    // 時間切れ直前の位置（まだ見下ろしでは見えない高さ）
 meteor.position.copy(METEOR_START);
 scene.add(meteor);
+const meteorSway = () => Math.sin(performance.now() / 1700) * 0.14; // 空では回らず、ほんの少し左右に傾くだけ（顔が読めるように）
+const meteorHead = new THREE.Mesh(headGeo, new THREE.MeshBasicMaterial({ vertexColors: true }));
+meteorHead.material.color = meteor.material.color; // 色の変化（裏技で赤くなる所）は、そのまま伝わる
+scene.add(meteorHead);
+const headTurn = new THREE.Quaternion(), headTilt = new THREE.Euler();
+function updateMeteorHead(mood, still) { // mood：表情　still：首をふらず、まっすぐ正面を向く
+  meteorHead.visible = meteor.visible && !opening; // 開始の演出（～地球～）の間は映さない
+  if (!meteorHead.visible) return;
+  meteorHead.geometry = mood === 'shout' ? shoutGeo : mood === 'kiss' ? kissGeo : headGeo;
+  const t = performance.now() / 1000, sway = still ? 0 : 1;
+  headTurn.setFromEuler(headTilt.set(Math.sin(t * 0.5) * 0.1 * sway, Math.sin(t * 0.6) * 0.3 * sway, 0)); // ゆっくり首をふって、立体だとわかるように
+  meteorHead.position.copy(meteor.position);
+  meteorHead.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), meteor.material.rotation)).multiply(headTurn); // いつも顔がカメラの方を向く
+  meteorHead.scale.set(meteor.scale.x, meteor.scale.y, METEOR_SIZE);
+}
 
 // =====================================================
 // 主人公（簡単な形）
@@ -1537,7 +1851,7 @@ function startHenshin(kind) {
     back: look + Math.atan2(Math.sin(back - look), Math.cos(back - look)), // 近い方へ回って戻るように
   };
   showHero(moai.visible ? 'speed' : machine.visible ? 'aim' : gorilla.visible ? 'gorilla' : 'normal'); // 変わる前の姿
-  shout.visible = shoutDome.visible = false;
+  shoutDome.visible = false;
   loopSe('shout', false);
   document.getElementById('urge').style.visibility = 'hidden'; // 変身の文字と重ならないように
   playCutin(kind);
@@ -1660,7 +1974,7 @@ function moaiStomp() {
   });
 }
 
-// 叫び声のふきだし（落ち着く動作中に頭の上に出る）
+// 頭の上に出るふきだしの絵（気絶中の「失神中…」に使う）
 function makeShoutTexture(text, color) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 128;
@@ -1676,11 +1990,10 @@ function makeShoutTexture(text, color) {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-const shout = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeShoutTexture('ウオオオ！', '#d50000'), depthTest: false }));
 const faintSay = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeShoutTexture('失神中…', '#4a6078'), depthTest: false })); // 気絶中のふきだし
 faintSay.scale.set(2.6, 1.3, 1);
-shout.visible = faintSay.visible = false;
-scene.add(shout, faintSay);
+faintSay.visible = false;
+scene.add(faintSay);
 // 気絶中、頭の上をくるくる回る星
 const faintStars = new THREE.Group();
 for (let i = 0; i < 4; i++) {
@@ -2915,7 +3228,7 @@ document.getElementById('title').addEventListener('click', e => {
 //   scream  ：気絶するまで叫んでみる（叫ぶほど範囲が広がるのと、喉痛すぎゲージを体験する）
 //   faint   ：気絶中
 //   awake   ：MAXになると気絶する、とおさらい
-//   final   ：本番へ
+//   final   ：タイトルへ戻る
 // 変身チュートリアル（tutorial.form が true）は FORM_LESSONS の順に進む
 // チュートリアル中は時間が止まる
 // =====================================================
@@ -2931,14 +3244,14 @@ const TUT_TEXT = {
   nice:   'よし！',
   look:   'あれを見てくれ、隕石だ',
   ouch:   'いてえ！！！',
-  parry:  'Cキーで吹き出しをぶつけるんだ！',
+  parry:  'Cキーで叫べ！叫び声が届いた隕石は壊れるぞ！',
   retry:  'もう1回！',
   treasure: 'もしかしたら中から良いものが出るかもな！',
-  scream: '次はCキーを押しっぱなしだ！叫ぶほど声が遠くまで届くぞ！',
+  scream: '次はCキーを押しっぱなしだ！長く叫ぶほど、叫び声が遠くまで届くぞ！',
   faint:  '', // 気絶中は「失神中…」のふきだしが出る
   awake:  '喉痛すぎゲージがMAXになると気絶する…叫びすぎ注意だ！',
   rest:   'この調子で残りも投げ入れるぞ！',
-  final:  'よくやったここからが本番だ！',
+  final:  'よくやった！準備ができたら本番だ！',
   // ここから下は、変身チュートリアル
   fIntro:  '次は変身の練習だ！',
   fBlue:   '青いアイテムを取ってみろ！',
@@ -3079,9 +3392,9 @@ function setTutStep(step) {
   if (step === 'look') dropSmall(3.5);                        // カメラで見せる隕石（これには当たる）
   if (step === 'parry' || step === 'retry') dropSmall(CONFIG.smallFallTime * 1.8); // 練習用はゆっくり
 }
-function endTutorial() { // 本番へ（タイトルを飛ばして、地球を映す演出から始まる）
-  sessionStorage.setItem('showOpening', '1');
-  retry();
+function endTutorial() { // タイトルへ戻る（いきなり本番は始めない）
+  sessionStorage.setItem('showTitle', '1');
+  location.reload();
 }
 addEventListener('keydown', e => { if (e.code === 'Escape' && tutorial) endTutorial(); });
 
@@ -3149,11 +3462,9 @@ function updateTutorial(dt) {
       if (!ragdoll && tu.t > 2) setTutStep('throw'); // 起き上がって少ししたら
       break;
     case 'throw':
-      // 少ししたら次のセリフ
-      if (tu.t > 2.5 && !tu.said2) {
-        tu.said2 = true;
-        document.getElementById('tutBubble').textContent = 'スペースを長押し、タイミングよく離すんだ！';
-      }
+      // 吹っ飛ばされて板を落としているので、まずもう一度拾ってもらう → 持ったら投げ方を教える（外した時も、また拾う案内に戻る）
+      if (tu.t > 2.5 && !rolls.some(r => r.state === 'flying'))
+        document.getElementById('tutBubble').textContent = held ? 'スペースを長押し、タイミングよく離すんだ！' : 'もう一度、板を拾うんだ！';
       if (placedCount >= 1) setTutStep('nice');
       break;
     case 'nice':
@@ -3197,8 +3508,7 @@ function updateTutorial(dt) {
   // セリフのふきだしを頭の上に出す
   const bubble = document.getElementById('tutBubble');
   const p = player.position.clone().setY(2.3).project(camera);
-  const showSay = !calming && // 叫んでいる間は「ウオオオ！」と重なるので出さない
-(!ragdoll || tu.step === 'blown' || tu.step === 'ouch'); // 吹っ飛びながら叫ぶ
+  const showSay = !ragdoll || tu.step === 'blown' || tu.step === 'ouch'; // 吹っ飛びながら叫ぶ
   bubble.style.display = showSay && p.z < 1 && bubble.textContent ? 'block' : 'none'; // セリフが空なら出さない
   const half = bubble.offsetWidth / 2 + 8; // 長いセリフが画面の端で切れないように、内側へ寄せる
   bubble.style.left = Math.max(half, Math.min(innerWidth - half, (p.x + 1) / 2 * innerWidth)) + 'px';
@@ -3219,7 +3529,7 @@ function applyTutorialZoom(camTarget) {
   }
   const z = tutorial.zoom * tutorial.zoom * (3 - 2 * tutorial.zoom);
   if (z <= 0.001) return;
-  // 正面から顔を見る。叫んだ時の「うおおお」のふきだし（頭の上）まで入る距離
+  // 正面から顔を見る。頭の上のセリフまで入る距離
   const closePos = player.position.clone().add(new THREE.Vector3(1.4, 2.4, -6.6));
   const closeLook = player.position.clone().add(new THREE.Vector3(0, 2.2, 0));
   camera.position.lerp(closePos, z);
@@ -3228,6 +3538,160 @@ function applyTutorialZoom(camTarget) {
   camera.updateProjectionMatrix();
 }
 
+// ===== タイトルのロゴ（スペース＝銀河色の金属、ヒーロー＝燃え上がる炎） =====
+async function startTitleLogo() {
+  const W = 1000, H = 400, S = 1.5; // 中の座標は 1000×400。S 倍の細かさで描く
+  const cv = document.getElementById('titleLogo'), g = cv.getContext('2d');
+  cv.width = W * S; cv.height = H * S;
+  await document.fonts.load("100px TitleLogo", 'お前がスペースヒーロー').catch(() => {});
+  const layer = draw => {
+    const c = document.createElement('canvas');
+    c.width = cv.width; c.height = cv.height;
+    const x = c.getContext('2d');
+    x.scale(S, S); x.lineJoin = 'round';
+    draw(x);
+    return c;
+  };
+  // 文字を、斜めにかたむけて、決まった幅に合わせて置く
+  const put = (x, text, left, base, size, width, paint) => {
+    x.save();
+    x.font = `${size}px TitleLogo`;
+    x.transform(1, 0, -0.176, 1, left + base * 0.176, 0);
+    x.translate(0, base);
+    x.scale(width / x.measureText(text).width, 1);
+    paint((color, line, dy = 0) => {
+      x.fillStyle = x.strokeStyle = color; x.lineWidth = line;
+      if (line) x.strokeText(text, 0, dy);
+      x.fillText(text, 0, dy);
+    });
+    x.restore();
+  };
+  const grad = (x, y0, y1, stops) => { const gr = x.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => gr.addColorStop(o, c)); return gr; };
+  const OMAE = [['お', 176, 166, 100, 96], ['前', 272, 164, 112, 106], ['が', 372, 164, 120, 114]], // ハンマーの遠心力で、外側ほど大きい
+    SPACE = ['スペース', 22, 322, 150, 475], HERO = ['ヒーロー', 515, 322, 150, 455];
+  const edge = (x, word, depth, dark, rim) => put(x, ...word, ink => { // 厚み → 白いふち → 内側の黒いふち
+    for (let i = depth; i > 0; i--) ink(dark, 28, i);
+    ink(dark, 28); ink(rim, 18); ink(dark, 8);
+  });
+
+  const back = layer(x => {
+    x.fillStyle = '#ff3a1c'; x.beginPath(); x.moveTo(0, 374); x.lineTo(1000, 346); x.lineTo(1000, 357); x.lineTo(0, 396); x.fill(); // 下の赤い線
+    const glow = (cx, cy, rx, ry, c) => { x.save(); x.translate(cx, cy); x.scale(rx, ry); const r = x.createRadialGradient(0, 0, 0, 0, 0, 1); r.addColorStop(0, c); r.addColorStop(1, c.slice(0, 7) + '00'); x.fillStyle = r; x.fillRect(-1, -1, 2, 2); x.restore(); };
+    glow(255, 270, 255, 120, '#7a3cff99'); glow(740, 235, 260, 160, '#ff4a00aa');
+  });
+
+  // スペースの中身：金属の照り返し＋星雲＋星
+  const galaxy = layer(x => {
+    put(x, ...SPACE, ink => ink('#fff', 0));
+    x.globalCompositeOperation = 'source-atop';
+    x.fillStyle = grad(x, 195, 335, [[0, '#ffffff'], [.2, '#d9b8ff'], [.46, '#8a4dff'], [.53, '#241070'], [.6, '#3b5bff'], [.8, '#4fd8ff'], [1, '#ffffff']]);
+    x.fillRect(0, 0, W, H);
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; // いつも同じ並びにする
+    for (let i = 0; i < 16; i++) {
+      const cx = 20 + rnd() * 480, cy = 200 + rnd() * 130, r = 25 + rnd() * 45, c = ['#ff4fd0', '#37e0ff', '#7b3dff'][i % 3];
+      const b = x.createRadialGradient(cx, cy, 0, cx, cy, r); b.addColorStop(0, c + 'b0'); b.addColorStop(1, c + '00');
+      x.fillStyle = b; x.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+    x.fillStyle = '#fff';
+    for (let i = 0; i < 170; i++) { x.beginPath(); x.arc(15 + rnd() * 490, 195 + rnd() * 145, .7 + rnd() * rnd() * 2.6, 0, 7); x.fill(); }
+  });
+  const letters = layer(x => {
+    edge(x, HERO, 12, '#3a0505', '#ff5a1c');
+    put(x, ...HERO, ink => ink(grad(x, -125, 12, [[0, '#ffd21a'], [.45, '#ffef7a'], [1, '#ffffff']]), 0)); // 後ろの炎にまぎれないように、いちばん明るい色
+    edge(x, SPACE, 12, '#12063a', '#e6f0ff');
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(galaxy, 0, 0); x.restore();
+    for (const w of OMAE) edge(x, w, 9, '#12063a', '#fff');
+    for (const w of OMAE) put(x, ...w, ink => ink(grad(x, -100, 10, [[0, '#fff'], [.5, '#9fe3ff'], [.51, '#2c9bff'], [1, '#0a3fc0']]), 0));
+    // スペースのかどの光
+    const star = (cx, cy, r) => { x.save(); x.translate(cx, cy); x.fillStyle = '#fff'; x.shadowColor = '#6fd0ff'; x.shadowBlur = 18; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * .1 : r; x.lineTo(Math.cos(a) * q, Math.sin(a) * q); } x.fill(); x.restore(); };
+    star(478, 232, 40); star(52, 318, 24);
+  });
+
+  // 炎：谷はまるく、先は風に流れてうねる、大きな炎のかたまり。赤 → オレンジ → 黄色の順に重ねる（動かさない）
+  const flames = layer(x => {
+    const BASE = 330;
+    // [先の x, 先の y, 先の曲がり（＋で右へ流れる）, 右どなりの谷の x, 谷の y]
+    const TIPS = [[548, 128, 30, 572, 205], [648, 42, 46, 668, 168], [716, 112, 26, 728, 178], [822, 6, 60, 838, 160], [884, 92, 30, 896, 182], [984, 40, 48, 990, 250]];
+    const body = (kh, inset) => { // kh：高さの割合、inset：内側へ縮める幅
+      const Y = y => BASE - (BASE - y) * kh, X = v => 745 + (v - 745) * (1 - inset / 250);
+      let vx = X(496), vy = Y(262);
+      x.moveTo(X(512), BASE - inset * 0.3);
+      x.quadraticCurveTo(X(484), BASE - 20, vx, vy);
+      TIPS.forEach(([tx, ty, bend, nx, ny], i) => {
+        // 内側の炎ほど、先の流れをおさえて、外側の炎の中におさめる
+        const tipX = X(tx - bend * (1 - kh) * 1.1), tipY = Y(ty), b = bend * (0.55 + 0.45 * kh), h = vy - tipY, n = X(nx), m = Y(ny), h2 = m - tipY;
+        x.bezierCurveTo(i ? vx + 12 : vx - 6, i ? vy + 2 : vy - h * 0.35, tipX - b * 2.3, tipY + h * 0.62, tipX - b * 0.75, tipY + h * 0.3);
+        x.quadraticCurveTo(tipX - b * 0.35, tipY + h * 0.14, tipX, tipY);
+        x.bezierCurveTo(tipX + b * 0.05, tipY + h2 * 0.3, tipX - b * 0.55, tipY + h2 * 0.5, tipX - b * 0.35, tipY + h2 * 0.74);
+        x.quadraticCurveTo(tipX - b * 0.2, m + 3, n, m);
+        vx = n; vy = m;
+      });
+      x.quadraticCurveTo(X(1000), BASE - 16, X(968), BASE - inset * 0.3);
+      x.quadraticCurveTo(745, BASE + 22 - inset * 0.4, X(512), BASE - inset * 0.3);
+    };
+    // ちぎれて飛ぶ炎（しっぽが曲がったしずく）
+    const drop = (px, y, r, k) => {
+      x.moveTo(px - r * k, y);
+      x.bezierCurveTo(px - r * k, y - r * 1.3 * k, px + r * 0.9 * k, y - r * 1.5 * k, px + r * 0.7 * k, y - r * 3.1 * k);
+      x.bezierCurveTo(px + r * 1.9 * k, y - r * 1.5 * k, px + r * 1.2 * k, y + r * k, px, y + r * k);
+      x.quadraticCurveTo(px - r * k, y + r * k, px - r * k, y);
+    };
+    const DROPS = [[585, 92, 8], [702, 62, 10], [742, 30, 5], [890, 48, 9], [928, 22, 5]];
+    for (const [top, low, kh, inset] of [['#ff3a10', '#b80c00', 1, 0], ['#ff8a12', '#f24a00', 0.8, 12], ['#ffe04a', '#ffa01c', 0.6, 26]]) {
+      x.fillStyle = grad(x, 20, BASE, [[0, top], [1, low]]);
+      x.beginPath(); body(kh, inset); x.fill();
+      x.beginPath(); for (const [px, y, r] of DROPS) drop(px, y, r, kh * kh); x.fill();
+    }
+    x.fillStyle = '#ffd25a'; // 火の粉
+    for (const [px, y, r] of [[528, 92, 2.5], [612, 40, 2], [676, 22, 2.5], [770, 14, 2], [858, 30, 2.5], [948, 70, 2], [905, 8, 2]]) { x.beginPath(); x.arc(px, y, r, 0, 7); x.fill(); }
+  });
+  // ハンマー投げの選手（主人公）：同じ形の人形を作って、振り回しているポーズで撮る
+  const VIEW = 1.45, MAN = { x: 124, y: 113, size: 272 };
+  const room = new THREE.Scene(), man = new THREE.Group(), cam = new THREE.OrthographicCamera(-VIEW, VIEW, VIEW, -VIEW, 0.1, 20);
+  const b = body.clone(), h = head.clone();
+  b.visible = h.visible = true;
+  const limbs = b.children.filter(o => o.isGroup); // 右腕・右脚・左腕・左脚の順
+  limbs.forEach((o, i) => { const s = i < 2 ? 1 : -1; i % 2 ? o.rotation.set(s * 0.45, 0, 0.3 * s) : o.rotation.set(1.5, 0.5 * s, 0); });
+  b.rotation.set(0.28, 0, 0); b.position.set(0, 0, 0);
+  h.rotation.set(0.1, 0, 0); h.position.set(0, 1.55, 0.42);
+  man.add(b, h);
+  man.rotation.set(0, -1.2, 0.1, 'ZYX');
+  const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(2, 4, 5);
+  room.add(man, sun, new THREE.HemisphereLight(0xffffff, 0x8fa0ff, 1.9));
+  cam.position.set(0.1, 1.0, 8);
+  room.updateMatrixWorld(true); cam.updateMatrixWorld();
+  const hand = limbs[0].localToWorld(new THREE.Vector3(0, -0.9, 0)).add(limbs[2].localToWorld(new THREE.Vector3(0, -0.9, 0))).multiplyScalar(0.5).project(cam);
+  const photo = shootRoom(room, cam, 640);
+  const hx = MAN.x + hand.x * MAN.size / 2, hy = MAN.y - hand.y * MAN.size / 2, BALL = [514, 38, 27];
+
+  // 振り回した跡とワイヤー（文字の後ろ）
+  const swing = layer(x => {
+    for (const [color, w, shift] of [['#2c7dff', 46, 0], ['#8fe0ff', 27, 3], ['#ffffff', 10, 5]]) { // 球に近いほど太い三日月
+      x.fillStyle = color;
+      x.beginPath();
+      const N = 60, at = (i, side) => { const a = -0.5 + i / N * 2.15, r = side * w / 2 * (1 - i / N) ** 1.3; x.lineTo(100 + (405 + r) * Math.cos(a) - shift, 112 + (112 + r) * Math.sin(a) - 22 * Math.cos(a)); };
+      for (let i = 0; i <= N; i++) at(i, 1);
+      for (let i = N; i >= 0; i--) at(i, -1);
+      x.fill();
+    }
+    for (const [c, w] of [['#12063a', 9], ['#f2f6ff', 4]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(hx, hy); x.lineTo(BALL[0], BALL[1]); x.stroke(); }
+  });
+  // 選手（ふちどり付き）と、鉄の球（文字の手前）
+  const thrower = layer(x => {
+    const shade = color => { const c = document.createElement('canvas'); c.width = c.height = 640; const q = c.getContext('2d'); q.drawImage(photo, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = color; q.fillRect(0, 0, 640, 640); return c; };
+    const stamp = (img, dx = 0, dy = 0) => x.drawImage(img, MAN.x - MAN.size / 2 + dx, MAN.y - MAN.size / 2 + dy, MAN.size, MAN.size);
+    for (const [c, r] of [[shade('#12063a'), 8], [shade('#ffffff'), 4.5]]) for (let i = 0; i < 24; i++) stamp(c, Math.cos(i / 24 * 6.2832) * r, Math.sin(i / 24 * 6.2832) * r);
+    stamp(photo);
+    const [bx, by, r] = BALL;
+    for (const [c, add] of [['#12063a', 8], ['#ffffff', 4.5]]) { x.fillStyle = c; x.beginPath(); x.arc(bx, by, r + add, 0, 7); x.fill(); }
+    const iron = x.createRadialGradient(bx - 9, by - 10, 2, bx, by, r);
+    [[0, '#ffffff'], [.25, '#b9c6dc'], [.7, '#4a5672'], [1, '#1c2338']].forEach(([o, c]) => iron.addColorStop(o, c));
+    x.fillStyle = iron; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill();
+  });
+
+  for (const c of [back, flames, swing, letters, thrower]) g.drawImage(c, 0, 0);
+}
+startTitleLogo();
 // 「もう1回」はタイトルを飛ばしてすぐ始める（待ち時間を減らす）
 if (sessionStorage.getItem('skipTitle')) {
   sessionStorage.removeItem('skipTitle');
@@ -3241,11 +3705,16 @@ if (sessionStorage.getItem('skipTitle')) {
     if (bgm.ctx.state !== 'running' || !stageBgmPending) return;
     stageBgmPending = false;
     playBgm('stage').catch(err => console.warn('ゲーム中の曲を読み込めませんでした', err));
-  });}
+  });
+} else if (sessionStorage.getItem('showTitle')) { // チュートリアルのあと：「クリックではじめる」を飛ばして、タイトルを出す
+  sessionStorage.removeItem('showTitle');
+  openTitle();
+  for (const type of ['pointerdown', 'keydown']) addEventListener(type, initAudio, { once: true }); // すぐ音が出せないブラウザでは、最初の操作で曲が鳴り出す
+}
 
 // =====================================================
 // ゲーム開始の演出：地球（守る相手）→ 黄色い壁の予定地 → 主人公の頭上 → 3・2・1
-// スタートボタンとチュートリアルのあとだけ流す（「もう1回」は待たせないように飛ばす）
+// スタートボタンの時だけ流す（「もう1回」は待たせないように飛ばす）
 // =====================================================
 const OPEN_EARTH = 2.4; // 地球を映す秒数
 const OPEN_FLY = 1.5;   // 地球の上を飛び越えて、ステージに着くまでの秒数
@@ -3279,7 +3748,7 @@ function updateOpening(dt) { // update(0) のあとに呼ぶ（その時のカ�
   camera.lookAt(look);
   camera.position.lerp(endPos, up);
   camera.quaternion.slerp(endQuat, up);
-  camera.fov = THREE.MathUtils.lerp(60 - 10 * fly, endFov, up); // 地球の場面は広めに（上の顔面隕石まで入るように）
+  camera.fov = THREE.MathUtils.lerp(60 - 10 * fly, endFov, up); // 地球の場面は広めに
   camera.updateProjectionMatrix();
   // 予定地をふわっと1回だけ明るくする
   wallZone.material.opacity = 0.18 + 0.4 * Math.sin(clamp((t - OPEN_EARTH - OPEN_FLY * 0.7) / (OPEN_FLY * 0.3 + OPEN_ZONE + 0.4)) * Math.PI);
@@ -3288,13 +3757,9 @@ function updateOpening(dt) { // update(0) のあとに呼ぶ（その時のカ�
 const skipOpening = () => { if (opening && opening.t > 0.3 && !menuOpen) endOpening(); };
 addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) skipOpening(); });
 renderer.domElement.addEventListener('click', skipOpening);
-if (sessionStorage.getItem('showOpening')) { // チュートリアルから来た時
-  sessionStorage.removeItem('showOpening');
-  if (started) startOpening();
-}
 
-// 本編は、スタート・もう1回・チュートリアルのあと、どこから来ても必ず 3・2・1 のカウントダウンから始まる（その間は止まっている）
-let countdown = started ? 3 : 0; // タイトルを飛ばして来た時（もう1回・チュートリアルのあと）。スタートボタンの時は startGame で入れる
+// 本編は、スタート・もう1回、どこから来ても必ず 3・2・1 のカウントダウンから始まる（その間は止まっている）
+let countdown = started ? 3 : 0; // タイトルを飛ばして来た時（もう1回）。スタートボタンの時は startGame で入れる
 let countShown = 0;
 const COUNT_STEP = 0.5; // 3・2・1 の数字1つ分の長さ（秒）。小さいほどテンポが速い
 let countWait = 0.6; // 読み込み直した直後は、音の準備ができるまで最大でこの秒数だけ待つ（「3」の音を鳴らすため）
@@ -3360,7 +3825,7 @@ function runOverCrash() {
   const floorY = (H - size) / 2;
   face.animate(Array.from({ length: 21 }, (_, i) => {
     const k = i / 20;
-    return { transform: `translate(${fromX + (toX - fromX) * k}px, ${floorY - Math.abs(Math.sin(k * Math.PI * 3)) * H * 0.06}px) rotate(${-k * 760}deg)` };
+    return { transform: `translate(${fromX + (toX - fromX) * k}px, ${floorY - Math.abs(Math.sin(k * Math.PI * 3)) * H * 0.06}px) rotate(${80 - k * 160}deg)` };
   }), { duration: CRASH_ROLL, fill: 'both' }).finished.then(() => { face.remove(); loopSe('quake', false); });
 
   // ウィンドウを、ぎざぎざの破片に分ける
@@ -3422,7 +3887,7 @@ function runOverCrash() {
 //   3. 大爆発が何度も起きる
 //   4. クラッシュ画面
 // =====================================================
-const METEOR_R = 13;  // 隕石の半径（スプライトの大きさの半分）
+const METEOR_R = METEOR_SIZE / 2; // 隕石の半径
 const flyers = [];    // バラバラになって飛んでいく物
 const booms = [];     // 爆発の火の玉
 const boomGeo = new THREE.SphereGeometry(1, 16, 12);
@@ -3542,7 +4007,7 @@ function startEnding() {
   stopAiming();
   wakeUp();
   calming = false;
-  shout.visible = shoutDome.visible = false;
+  shoutDome.visible = false;
   loopSe('shout', false); // 地鳴りはクラッシュするまで続ける
   loopSe('quake', true, 1.3);
   stopBgm(); // 曲がブツッと止まる
@@ -3600,7 +4065,7 @@ function updateEnding(dt) {
     // 1. 空から降りてきて着地（だんだん地面に近づく）
     const k = e.t / D;
     meteor.position.lerpVectors(e.from, e.touch, k * k);
-    meteor.material.rotation += dt * 2;
+    meteor.material.rotation = meteorSway();
   } else if (e.t < D + S) {
     if (!e.touched) {
       // 着地の瞬間
@@ -3617,7 +4082,7 @@ function updateEnding(dt) {
       METEOR_R - 1.5 + Math.sin(e.t * 31) * 0.4,      // 地面にめり込みながら
       THREE.MathUtils.lerp(e.touch.z, e.slideEndZ, k)
     );
-    meteor.material.rotation += dt * 14; // 顔がゴロゴロ回る
+    meteor.material.rotation += (Math.sin(e.t * 4.5) * 0.4 - meteor.material.rotation) * Math.min(1, dt * 8); // 転がらずに、左右にグラグラ揺れながら突き進む（顔がずっと見える）
     shake = Math.max(shake, 0.25);
     // えぐれた土が前に噴き上がる
     spawnDebris(new THREE.Vector3((Math.random() - 0.5) * 16, 0.5, meteor.position.z + METEOR_R * 0.6),
@@ -3718,7 +4183,7 @@ function startClear() {
   stopAiming();
   wakeUp();
   calming = false;
-  shout.visible = shoutDome.visible = false;
+  shoutDome.visible = false;
   fadeOutBgm(1.5);
   document.getElementById('hud').classList.add('aiming');
   for (const s of smalls) { s.mesh.visible = false; s.shadow.visible = false; }
@@ -3983,13 +4448,13 @@ function updateClear(dt) {  const c = clearing;
 
   if (c.t < CLEAR_RUSH_START) {
     // 隕石はまだ空でゆっくり回っている
-    meteor.material.rotation += dt * 0.5;
+    meteor.material.rotation = meteorSway();
   } else if (c.t < hitAt) {
     // バリアめがけて突っ込んでくる（だんだん速く）
     const r = (c.t - CLEAR_RUSH_START) / CLEAR_RUSH;
     meteor.position.lerpVectors(c.from, c.hit, r * r);
-    c.rot0 ??= meteor.material.rotation % (Math.PI * 2);
-    meteor.material.rotation = THREE.MathUtils.lerp(c.rot0, Math.PI * 4, r); // ぶつかる瞬間に、ちょうど正面を向く
+    c.rot0 ??= meteor.material.rotation;
+    meteor.material.rotation = THREE.MathUtils.lerp(c.rot0, 0, r); // 回らずに、まっすぐ正面を向いて突っ込む
   } else {
     if (!c.hitDone) {
       // ぶつかった瞬間：顔がつぶれる・揺れる（時間は止めない。止めると、かくついて見える）
@@ -4003,10 +4468,10 @@ function updateClear(dt) {  const c = clearing;
     if (b < 1) {
       // つぶれた顔が元に戻りながら、空の彼方へ跳ね返される
       const bt = c.t - hitAt, squash = bt < 0.05 ? bt / 0.05 : Math.exp(-(bt - 0.05) * 7); // ぎゅっとつぶれて、なめらかに元の形へ
-      meteor.scale.set(26 * (1 + 0.5 * squash), 26 * (1 - 0.45 * squash), 1);
+      meteor.scale.set(METEOR_SIZE * (1 + 0.5 * squash), METEOR_SIZE * (1 - 0.45 * squash), 1);
       const fly = b * b;
       meteor.position.lerpVectors(c.hit, c.away, fly);
-      meteor.material.rotation -= dt * 12 * Math.min(1, b * 4); // だんだん回りながら飛んでいく
+      meteor.material.rotation -= dt * 2.2 * Math.min(1, b * 2); // 半回転くらいしながら飛んでいく
     } else {
       // 空の彼方で大爆発 → 余韻を聞かせてから、クリア画面
       if (!c.gone) { c.gone = true; meteor.visible = false; skyBoom.position.copy(c.away); playSe('bigboom', { inTune: true, echo: 0.5 }); shake = 0.7; }
@@ -4595,7 +5060,7 @@ function startSecretFinal() {
   watchRoll = null;
   calming = false;
   wakeUp();
-  shout.visible = shoutDome.visible = false;
+  shoutDome.visible = false;
   stopLoopSe();
   fadeOutBgm(0.8);
   for (const id of ['buffGauge', 'buffBanner', 'keyHint', 'urge', 'timer']) document.getElementById(id).style.display = 'none';
@@ -4731,7 +5196,7 @@ function updateSecretScene(dt) {
     const hitK = Math.min(1, Math.max(0, (t - 0.35) / 2.4)); // 当たっている間、だんだん押されて赤くなる
     meteor.position.copy(BEAM_TO).addScaledVector(beamDir, 3 + hitK * 10);
     meteor.position.x += (Math.random() - 0.5) * 2.5 * (t > 0.35 ? 1 : 0);
-    meteor.scale.set(26 * (1 + 0.25 * hitK), 26 * (1 - 0.2 * hitK), 1);
+    meteor.scale.set(METEOR_SIZE * (1 + 0.25 * hitK), METEOR_SIZE * (1 - 0.2 * hitK), 1);
     meteor.material.color.setRGB(1, 1 - 0.6 * hitK, 1 - 0.75 * hitK);
     impactGlow.visible = t > 0.35;
     impactGlow.position.copy(BEAM_TO);
@@ -4760,7 +5225,7 @@ const LIGHT = 0xfff8e6;
 // 消えていく顔（本体の顔と同じ大きさの板。光の当たる側から、まだらに欠けていく）
 const dyingMat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, depthTest: false,
-  uniforms: { map: { value: makeFaceTexture(true) }, gone: { value: 0 }, white: { value: 0 }, dir: { value: new THREE.Vector2(1, 0) } },
+  uniforms: { map: { value: shoutPicture }, gone: { value: 0 }, white: { value: 0 }, dir: { value: new THREE.Vector2(1, 0) } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
     uniform sampler2D map; uniform float gone, white; uniform vec2 dir; varying vec2 vUv;
@@ -4781,7 +5246,7 @@ const dyingMat = new THREE.ShaderMaterial({
       #include <colorspace_fragment>
     }`,
 });
-const dyingFace = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), dyingMat);
+const dyingFace = new THREE.Mesh(new THREE.PlaneGeometry(METEOR_SIZE, METEOR_SIZE), dyingMat);
 dyingFace.renderOrder = 5;
 dyingFace.visible = false;
 scene.add(dyingFace);
@@ -4868,7 +5333,7 @@ function updateVanish(s, dt, ease) {
 
     const pos = dust.geometry.attributes.position;
     dustInfo.forEach((d, i) => {
-      const side = ((d.x * dir.x + d.y * dir.y) / 26 + 0.5);
+      const side = ((d.x * dir.x + d.y * dir.y) / METEOR_SIZE + 0.5);
       const age = t - 0.8 - side * 1.35 - (i % 7) * 0.05; // 顔が欠けたころに飛び出す
       if (age < 0) { pos.setXYZ(i, 0, -999, 0); return; }
       const run = d.speed * age * (0.5 + age);
@@ -4923,7 +5388,7 @@ function update(dt) {
   const quake = timeLeft <= CONFIG.hurryTime
     ? THREE.MathUtils.lerp(CONFIG.quakeStart, CONFIG.quakeEnd, 1 - timeLeft / CONFIG.hurryTime) : 0;
   // 最後の1秒：隕石が主人公めがけて落ちてくる
-  meteor.material.rotation += dt * 0.5; // 顔がゆっくり回る
+  meteor.material.rotation = meteorSway();
   const timerEl = document.getElementById('timer');
   const timeText = Math.max(0, timeLeft).toFixed(1); // リザルトと同じ、小数点以下1けた
   if (timerEl.textContent !== timeText) timerEl.textContent = timeText; // 数字が変わった時だけ書き換える
@@ -4965,12 +5430,10 @@ function update(dt) {
     if (fainted && urge <= 0) wakeUp();
   }
 
-  // 叫んでいる見た目：体がブルブル震えて、ふきだしが出続ける。ゲージが溜まるほど、震えもふきだしも大きく、ドームは赤くなる
+  // 叫んでいる見た目：体がブルブル震えて、光のドームが出る。ゲージが溜まるほど、震えもドームも大きく、赤くなる
   const strain = shoutPower();
   body.position.x = calming ? (Math.random() - 0.5) * (0.08 + 0.16 * strain) : 0;
-  shout.visible = shoutDome.visible = calming;
-  shout.scale.set(3, 1.5, 1).multiplyScalar(0.85 + 0.6 * strain);
-  shout.position.set(player.position.x, CONFIG.shoutY + 0.5 * strain, player.position.z);
+  shoutDome.visible = calming;
   shoutDome.position.set(player.position.x, 0.04, player.position.z);
   shoutDome.rotation.y = Math.atan2(-facing.x, -facing.z);
   shoutDome.scale.setScalar(shoutR());
@@ -5302,7 +5765,7 @@ function update(dt) {
 
 // デバッグ用（ブラウザのコンソールから中身を見たり、状況を作ったりできる）
 window.game = {
-  CONFIG, player, rolls, meteor, camera, keys, smalls, items, buffs,
+  CONFIG, player, rolls, meteor, meteorHead, headGeo, shoutGeo, kissGeo, shootHead, camera, keys, smalls, items, buffs,
   isRagdoll: () => !!ragdoll,
   stats, setTime: s => { timeLeft = s; },          // 例：game.setTime(3) で残り3秒
   fillWall: () => { // 例：game.fillWall() で壁を残り1枚まで埋める（クリアの確認用）
@@ -5348,6 +5811,10 @@ function loop() {
   else if (opening) { update(0); updateOpening(dt); } // 開始の演出
   else if (countdown > 0) { updateCountdown(dt); update(0); } // 3・2・1 の間は時間を止めて画面だけ作る
   else update(dt);
+  // 表情：ふだんは真顔で、ときどきキス顔。突っ込んでくる時・裏技を撃たれる時は叫び顔。バリアにぶつかる瞬間だけ、チュッとキス顔
+  const rush = clearing ? clearing.t - CLEAR_RUSH_START : -1, scared = !!ending || rush >= 0 || !!secret.scene;
+  const kissing = scared ? !ending && !secret.scene && Math.abs(rush - CLEAR_RUSH - 0.1) < 0.35 : started && performance.now() % 7000 > 5200;
+  updateMeteorHead(kissing ? 'kiss' : scared ? 'shout' : 'calm', rush >= 0 || !!secret.scene);
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
