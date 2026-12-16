@@ -71,9 +71,29 @@
   #hull.low i { background: #ff5a3c; }
   #hull i.lost, #hull.low i.lost { background: #0009; border-color: #fff6; }
   body.opening #hull { visibility: hidden; }
+  /* ===== 最終ステージ（ボス戦） ===== */
+  body.boss #timer { display: none; } body.boss #hull { top: 14px; }
+  body.boss #keyHint .throw { display: none; } /* 板を投げるのは、ぶつけまくりの時だけ */
+  #bossText { position: fixed; left: 50%; top: 12%; transform: translate(-50%, 0); z-index: 11; opacity: 0; white-space: nowrap; text-align: center; color: #fff; pointer-events: none; font-family: sans-serif; text-shadow: 0 3px 8px #000, 0 0 3px #000; }
+  #bossText b { display: block; font-size: min(40px, 7vw); font-weight: 900; color: #7df3ff; }
+  #bossText small { font-size: min(20px, 3.6vw); font-weight: bold; }
+  #bossDark { position: fixed; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; }
+  /* チュートリアルで耐久値が減る時の、大げさな見せ方 */
+  #hullShade { position: fixed; inset: 0; z-index: 9; background: #04051acc; pointer-events: none; }
+  #hull i { position: relative; }
+  #hull i span { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+  #hull i .minus { margin: 8px 0 0 -20px; width: 40px; text-align: center; font: 900 24px/1 sans-serif; color: #ff4632; -webkit-text-stroke: 4px #fff; paint-order: stroke fill; text-shadow: none; }
+  #hull i .bit { width: 6px; height: 6px; margin: -3px; border-radius: 1px; background: #3ddc84; }
   /* ===== ステージ3：資源とクレジットの数（タイマーの下） ===== */
   #mineHud, #help li.mine { display: none; }
+  body.mine #keyHint .throw { display: none; } /* ステージ3は板を投げない */
   body.mine #mineHud { display: block; } body.mine #help li.mine { display: list-item; list-style: none; }
+  body:not(.side) #hud { background: none; } body:not(.side) #help { display: none; } /* 操作ガイドは、ステージ3の下の1行だけ */
+  #escHint { position: fixed; left: 14px; top: 10px; padding: 4px 12px; border-radius: 8px; background: rgba(0,0,0,.45); font-size: 15px; line-height: 1.5; text-shadow: none; } /* 左上：Esc でメニュー */
+  #hud #escHint b { min-width: 0; margin-right: .5em; }
+  body.side.tutorial #mineHud { right: 12px; } /* チュートリアルは時間の表示がないので、右に寄せて「戻る」をあける */
+  @media (min-width: 900px) { body.side #mineHud, body.side.tutorial #mineHud { left: 50%; right: auto; width: max-content; transform: translateX(-50%); } } /* 横長の画面では真ん中（マシーンと重ならないように） */
+  body.side #escHint { left: 8px; padding: 3px 8px; font-size: 13px; } /* 真ん中の表示と重ならないように */
   body.mine-end #hud, body.mine-end #mineHud, body.on-title #mineHud { display: none; }
   body.opening #mineHud { visibility: hidden; }
   #mineHud { position: fixed; right: 16px; top: 54px; z-index: 10; padding: 6px 14px; border-radius: 10px; border: 3px solid #ff5a3c; background: rgba(60, 8, 4, .72); color: #fff; font: bold 17px/1.45 sans-serif; text-align: right; pointer-events: none; transition: background .4s, border-color .4s; }
@@ -107,7 +127,9 @@
   #urge.faint #urgeLabel { color: #cfe0f0; }
   /* 危険な所まで来たら：ゲージと文字がガタガタ震える */
   #urge.warn #urgeLabel { color: #ff8a80; }
-  #urge.warn .bar, #urge.warn #urgeLabel { animation: urgeShake .16s linear infinite; }
+  /* 赤い所の「もうダメ～」の顔（白い線だけ。ゲージの枠の中におさまる大きさ） */
+  #urgeFace { position: absolute; bottom: 7px; width: 34px; height: 34px; margin-left: -17px; }
+  #urge.warn .bar, #urge.warn #urgeLabel, #urge.warn #urgeFace { animation: urgeShake .16s linear infinite; }
   @keyframes blink { 50% { opacity: .4; } }
   @keyframes urgeShake {
     0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-3px, 1px); }
@@ -163,7 +185,7 @@
     text-shadow: 0 1px 3px #000;
   }
   #keyHint b { display: inline-block; min-width: 4.2em; }
-  #keyHint.no-shout .shout { display: none; } /* 変身中は叫べないので F は出さない */
+  #keyHint.no-shout .shout { display: none; } /* 変身中は叫べないので C は出さない */
   body.on-title #keyHint, body.tutorial:not(.show-keys) #keyHint { display: none !important; }
 
   /* 爆発の時に画面を白く光らせる */
@@ -242,8 +264,8 @@
   /* 左上の「Esc でスキップ」。ゆっくり濃くなったり薄くなったりする */
   #tutBar {
     display: none; position: fixed; top: 12px; left: 14px; z-index: 12;
-    color: #fff; font: 14px sans-serif; text-shadow: 0 1px 3px #000; pointer-events: none;
-    animation: softPulse 3s ease-in-out infinite;
+    color: #fff; font: bold 14px sans-serif; padding: 5px 11px; border: 2px solid #fffc; border-radius: 8px; background: #0008; cursor: pointer;
+
   }
   @keyframes softPulse { 0%, 100% { opacity: .9; } 50% { opacity: .25; } }
   body.tutorial #tutBar { display: block; }
@@ -298,6 +320,19 @@
   #crash .shard button { visibility: hidden; } /* ボタンは本物が1つだけ飛んでくる */
   #crash .face { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; }
   #crash button.flying { position: absolute; margin: 0; z-index: 3; white-space: nowrap; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,.5); }
+
+  /* ステージ3の失敗：何もなくなった宇宙に、右からふわ～っとボタンだけが流れてくる */
+  #crash.void { background: none; }
+  #crash.void .box { display: none; }
+  #crash.void button { position: absolute; left: 50%; top: 50%; margin: -32px 0 0 -120px; width: 240px; height: 64px; padding: 0; border: 2px solid #fffa; border-radius: 99px; background: #0a0c2288; color: #fff; font: bold 22px sans-serif; white-space: nowrap; cursor: pointer;
+    animation: voidDrift 8s cubic-bezier(.15, .6, .35, 1) both, voidBob 5s ease-in-out infinite; }
+  #crash.void button:hover { background: #2b1d5ccc; border-color: #fff; }
+  /* ステージ2の失敗：船のうしろに隠れていたボタン（隠れている間は ruinButton の絵） */
+  #ruinDark { position: fixed; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; }
+  #crash.void.wake button { animation: wakeBob 6s ease-in-out infinite; }
+  @keyframes wakeBob { 0%, 50%, 100% { transform: none; } 25% { transform: translateY(-10px) rotate(-2deg); } 75% { transform: translateY(10px) rotate(2deg); } }
+  @keyframes voidDrift { from { translate: calc(50vw + 140px) 0; opacity: .4; } to { translate: 0 0; opacity: 1; } }
+  @keyframes voidBob { 0%, 100% { transform: translateY(-12px) rotate(-2.5deg); } 50% { transform: translateY(12px) rotate(2.5deg); } }
 
   #titleCredit { position: fixed; left: 0; right: 0; bottom: 18px; text-align: center; font: 14px sans-serif; color: #fff; opacity: .8; text-shadow: 0 1px 3px #000; }
   #titleVolume { display: inline-flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 18px; font-weight: bold; cursor: default; text-shadow: 0 1px 3px #000; }
@@ -436,17 +471,17 @@
   <ul id="help">
     <li><b>移動</b>　WASD / 矢印キー</li>
     <li><b>投げる</b>　スペース長押し → 離す</li>
-    <li><b>叫ぶ</b>　F 長押し（叫びすぎると気絶）</li>
+    <li><b>叫ぶ</b>　C 長押し（叫びすぎると気絶）</li>
     <li class="mine side"><b>変身</b>　台座のアイテムに触る</li>
     <li class="side"><b>変身解除</b>　R 長押し</li>
-    <li class="side"><b>メニュー</b>　Esc</li>
   </ul>
+  <div id="escHint"><b>Esc</b>メニュー</div>
   <span id="state"></span>
 </div>
 <div id="keyHint">
   <div><b>WASD</b>移動</div>
-  <div><b>SPACE</b>投げる</div>
-  <div class="shout"><b>F</b>叫ぶ</div>
+  <div class="throw"><b>SPACE</b>投げる</div>
+  <div class="shout"><b>C</b>叫ぶ</div>
 </div>
 <div id="cutin"><div class="lines"></div><div class="name"></div></div><div id="cutinHero"></div><div id="whiteOut"></div><div id="waveName">スタッフロール波動砲！！</div>
 <div id="buffBanner"></div>
@@ -455,10 +490,15 @@
 <div id="timer"></div>
 <div id="hull">船の耐久値<div></div></div>
 <div id="mineHud"></div>
+<div id="bossDark"></div><div id="bossText"></div>
 <div id="flash"></div>
 <div id="urge">
   <div id="urgeLabel"></div>
   <div class="bar"><div class="danger" id="urgeDanger"></div><div class="fill" id="urgeFill"></div></div>
+<svg id="urgeFace" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="32" cy="32" r="29"/>
+  <path d="M14 18l12 11M26 18L14 29M38 18l12 11M50 18L38 29M17 43c4-6 8-6 11-2s7 4 10 0 6-3 9 2M31 44v5a6 6 0 0 0 12 0v-7"/>
+</svg>
 </div>
 
 <!-- タイトル画面 -->
@@ -489,7 +529,7 @@
 </div>
 
 <!-- チュートリアルの説明（画面上）とキャラクターのセリフ -->
-<div id="tutBar">Esc でタイトルへ戻る</div>
+<div id="tutBar">◀ 戻る（Esc）</div>
 <div id="tutBubble"></div>
 <div id="countdown"></div>
 <div id="qte"><div><kbd></kbd><b></b></div></div>
@@ -580,12 +620,16 @@ const CONFIG = {
   earthNote: '',         // 開始の演出の「～地球～」の下に出す文字
   lateCause: '',         // 顔面隕石がいないステージで、時間切れの時に警告ウィンドウに出す原因
   // --- 資源集めのステージ（ステージ3）
-  mine: false,           // true なら、隕石から資源とクレジットを取るステージになる
-  rushInterval: 0.9,     // クレジットが全部そろったあと、隕石が降ってくる間隔（秒）
-  oreTouch: 1.4,         // 落ちた隕石に、どこまで近づけば回収できるか
+  mine: false,           // true なら、隕石を壊して資源を集めるステージになる
+  rushInterval: 0.9,     // ノルマを達成したあと、隕石が降ってくる間隔（秒）
+  oreTouch: 1.4,         // 落ちた資源に、どこまで近づけば回収できるか
+  oreDrop: [[6.1, 5], [5, 4], [3.9, 3], [0, 2]], // [どれだけ遠くで壊したか, 出る資源の数]。遠く（＝早いうち）で壊すほど多い。6.1 はゲージが赤い所の手前まで溜まっていないと届かない
+  oreGorilla: 2,         // ゴリラで壊した時に出る数（遠さに関係なし。いつも最大の声なので、出すぎないように）
+  oreLife: 9,            // 甲板に落ちた資源が消えるまでの秒数（最後の2秒は点滅）
+  mineQuota: 50,         // ノルマ。時間切れまでにこの数を集めないと失敗
   padTime: 30,           // 変身の台座：取ったアイテムが復活するまでの秒数
-  pads: { speed: [-8.4, 0.75], aim: [7.8, -4.4], gorilla: [7.8, 6.2] }, // 変身の台座の場所 [左右, 奥(-)〜手前(+)]
-  mineRanks: [12, 20, 28], // ランク A・S・SS に必要な資源の数
+  pads: { speed: [-8.4, -3.2], gorilla: [7.8, 3.5] }, // 変身の台座の場所 [左右, 奥(-)〜手前(+)]
+  mineRanks: [70, 90, 110], // ランク A・S・SS に必要な資源の数
   hull: 0,               // 船の耐久値。小隕石が1個落ちるたびに1減って、0になるとゲームオーバー（0 なら耐久値なし）
   smallFirst: 4,         // 最初の小隕石が降ってくるまでの秒数
   smallIntervalStart: 3.5, // 降ってくる間隔（始めのころ）
@@ -602,7 +646,6 @@ const CONFIG = {
   deathRollSpeed: 24,    // 吹っ飛びながらデスロールする速さ（6.28 で1秒に1回転）
 
   // --- 喉痛すぎゲージ：叫ぶと溜まり、叫んでいない間は減り続ける。満タンで気絶
-  urgeName: '喉痛すぎゲージ', // （ここを変えれば画面の表示も変わる）
   urgeWarn: 75,          // これを超えると、ゲージが震えて警告が出る
   shoutRate: 40,         // 叫んでいる間に1秒あたり溜まる量（100で満タン。40 なら 2.5 秒で気絶）
   calmRate: 12,          // 叫んでいない間に1秒あたり減る量
@@ -668,10 +711,15 @@ const STAGES = [
   } },
   { name: '調整中', set: { // 仮の名前だったもの：資源をかき集めろ！
     mine: true, wideCam: true, sideCam: true, aimCam: false, face: false, timeLimit: 75, itemTime: 8,
-    smallFirst: 1.5, smallIntervalStart: 2.0, smallIntervalEnd: 1.6, smallFallTime: 3.2, smallAimAtPlayer: 0.35,
+    smallFirst: 1.5, smallIntervalStart: 2.0, smallIntervalEnd: 1.6, smallFallTime: 11, smallHitRadius: 1.3, smallAimAtPlayer: 0.35, // 船の前から水平に飛んできて、後ろへ通り過ぎる（smallFallTime は、通り過ぎるまでの秒数。小さいほど速い）
     goText: '資源を集めろ！！', earthNote: '無事に帰ったヒーローは、調子に乗ってまた宇宙へ…',
-    story: ['隕石から資源を取れ！', 'ただし、クレジット8枚を安定装置に入れないと大爆発！'],
-    lateCause: '原因：資源が暴走して、シャトルもろとも宇宙の藻屑になりました',
+    story: ['前から来る隕石を叫んで壊せ！', '早く壊すほど、資源がたくさん出るぞ！ノルマは50個だ！'],
+  } },
+  { name: '調整中', set: { // 最終ステージ：ウチュウイロナゲエッスネクジラ（動きの数値は BOSS_SUCK と BOSS_BEAM）
+    boss: true, wideCam: true, aimCam: false, face: false, hull: 5, smallFirst: 1e9, hurryTime: -1, // 制限時間はなし。ふつうの小隕石も降らない
+    goText: 'クジラを救え！！', earthNote: '帰り道、大きな影が近づいてきた…',
+    story: ['鉱石に寄生されたクジラだ！', '苦しんで、なんでも吸い込んでしまう！'],
+    hullCause: '原因：クジラが暴れて、船がボロボロになりました',
   } },
 ];
 let stageNo = 0, hull = 0; // 今のステージ（0 が1番目）と、残りの耐久値
@@ -689,13 +737,15 @@ function applyStage(n) {
   document.querySelector('#opening b small').textContent = CONFIG.earthNote;
   if (CONFIG.story) document.querySelector('#opening p').innerHTML = `${CONFIG.story[0]}<small>${CONFIG.story[1]}</small>`;
   if (CONFIG.mine) setupMine();
+  if (CONFIG.boss) setupBoss();
   meteor.visible = CONFIG.face;
   if (CONFIG.jet) breakShip();
   smallTimer = CONFIG.smallFirst;
   drawHull();
   showHull(true);
+  if (CONFIG.jet) setTimeout(warmRuin, 0);
 }
-document.getElementById('stageBtns').innerHTML = STAGES.map((s, i) => `<div class="stageCol"><button class="stageBtn" ${i ? '' : 'id="startBtn" '}data-stage="${i}">ステージ${i + 1}<small>${s.name}</small></button><button class="tutBtn" data-tut="${i}">チュートリアル</button></div>`).join('');
+document.getElementById('stageBtns').innerHTML = STAGES.map((s, i) => `<div class="stageCol"><button class="stageBtn" ${i ? '' : 'id="startBtn" '}data-stage="${i}">ステージ${i + 1}<small>${s.name}</small></button>${s.set.boss ? '' : `<button class="tutBtn" data-tut="${i}">チュートリアル</button>`}</div>`).join('');
 // スタッフロールに書く文字（あとで本物のクレジットに差し替える）
 const CREATOR = '渡良瀬川でよぅし竹切る蔵'; // 活動名（変える時はここだけ直せばよい）
 const STUDIO = 'GotchaStudio';
@@ -742,7 +792,7 @@ const SE_FILES = {
   fanfare:   { file: null, volume: 0.20 }, // 裏技：8秒の長押しがたまった
   beam:      { file: null, volume: 0.15 }, // 裏技のスタッフロール波動砲
   vanish:    { file: null, volume: 0.22 }, // 顔面隕石が光の中に消えていく
-  shout:     { file: null, volume: 0.05 }, // F で叫んでいる間（くり返し）
+  shout:     { file: null, volume: 0.05 }, // C で叫んでいる間（くり返し）
   land:      { file: null, volume: 0.22 }, // 小隕石や、外れた板が落ちる
   hit:       { file: null, volume: 0.26 }, // 小隕石に当たる・赤い線で吹っ飛ぶ
   ouch:      { file: null, volume: 0.35 }, // 隕石に当たった時の声「イッテー！！」（失神の声と同じ音質）
@@ -757,6 +807,10 @@ const SE_FILES = {
   count:     { file: null, volume: 0.12 }, // リザルト：成績が1行出るたびの「ティン」
   comet:     { file: null, volume: 0.20 }, // リザルト：彗星がランクを運んでくる「シュゴォォ…」
   rank:      { file: null, volume: 0.32 }, // リザルト：ランクが届いた「ドーン！キラーン」
+  suck:      { file: null, volume: 0.30 }, // ボス：クジラの吸い込み「ゴォォォ」（くり返し）
+  gulp:      { file: null, volume: 0.45 }, // ボス：飲み込まれる「ゴクン」
+  spout:     { file: null, volume: 0.26 }, // ボス：潮吹き「プシューーッ」
+  rain:      { file: null, volume: 0.16 }, // ボス：潮ビームの予告の、一瞬の雨「ザーッ」
 };
 
 // =====================================================
@@ -791,9 +845,9 @@ let ending = null;       // ゲームオーバー演出の最中の情報。null
 let clearing = null;     // クリア演出の最中の情報。null なら演出していない
 const stats = { parry: 0, faint: 0, transform: 0 }; // クリア画面に出す成績
 let urge = 0;            // 喉痛すぎゲージ（0〜100）
-let calming = false;     // 叫んでいる最中か（F 長押し）
+let calming = false;     // 叫んでいる最中か（C 長押し）
 let fainted = false;     // 叫びすぎて気絶している最中か（ゲージが 0 になるまで動けない）
-let needRelease = false; // 気絶のあと、F をいったん離すまで叫べない
+let needRelease = false; // 気絶のあと、C をいったん離すまで叫べない
 let smallTimer = CONFIG.smallFirst;
 const buffs = { speed: 0, aim: 0, gorilla: 0 }; // アイテム効果の残り時間
 let facing = new THREE.Vector3(0, 0, -1); // 向いている方向（最初は奥向き）
@@ -1102,6 +1156,26 @@ function breakShip() {
   for (const n of wingNames) n.rotation.z = Math.PI; // 甲板から見て読める向き
   for (const m of engineSmoke) m.visible = true;
 }
+// ステージ3：飛んでいる船のまわりを、光のすじが前から後ろへ流れていく
+const streaks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.09, 1), new THREE.MeshBasicMaterial({ color: 0xa9d8ff, transparent: true, opacity: 0, depthWrite: false }), 170);
+streaks.visible = false;
+streaks.frustumCulled = false;
+streaks.userData.list = Array.from({ length: streaks.count }, (_, i) => {
+  const low = i % 4 > 0; // 4本に3本は船の下、残りは奥の空
+  return { x: low ? -75 + Math.random() * 105 : -75 + Math.random() * 48, y: low ? -50 + Math.random() * 38 : -12 + Math.random() * 18, z: Math.random() * 200 - 100, len: 3 + Math.random() * 7, speed: 45 + Math.random() * 40 };
+});
+scene.add(streaks);
+function updateStreaks(dt) {
+  if (!streaks.visible) return;
+  const m = new THREE.Matrix4(), stop = !!ending;
+  streaks.material.opacity = THREE.MathUtils.damp(streaks.material.opacity, stop ? 0 : 0.5, stop ? 5 : 2, dt); // 失敗の演出では、すっと消えて時間が止まる
+  streaks.userData.list.forEach((s, i) => {
+    s.z += s.speed * dt;
+    if (s.z > 100) s.z -= 200;
+    streaks.setMatrixAt(i, m.makeScale(1, 1, s.len).setPosition(s.x, s.y, s.z));
+  });
+  streaks.instanceMatrix.needsUpdate = true;
+}
 // 故障したエンジンから出る、黒っぽい煙
 const engineSmoke = Array.from({ length: 21 }, (_, i) => {
   const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeGlowTexture(), color: 0x8b90a0, transparent: true, depthWrite: false, opacity: 0 }));
@@ -1134,6 +1208,7 @@ const ZONE_HALF_W = (CONFIG.fieldW - 2) / 2;
 const BLAST_LINE_Z = ZONE_EDGE_Z + CONFIG.blastLineGap; // 主人公がこれより奥に行くと吹っ飛ぶ
 const HALF_W = CONFIG.fieldW / 2, HALF_D = CONFIG.fieldD / 2;
 const NEAR_Z = HALF_D - CONFIG.fieldCut; // 床の手前の端（奥の端は -HALF_D）
+let FRONT_Z = BLAST_LINE_Z, BACK_Z = NEAR_Z;  // 主人公や物が動ける範囲の、奥と手前（ステージ3では setupMine で変わる）
 
 // 吹っ飛ぶ線の目印（赤い線）
 const blastLine = new THREE.Mesh(
@@ -1164,11 +1239,11 @@ const slotMarkers = wallSlots.map(p => {
 });
 
 // 床の上のランダムな場所（赤い線より手前）
-function randomFieldPos(minZ = BLAST_LINE_Z + 1.5) {
+function randomFieldPos(minZ = FRONT_Z + 1.5) {
   return new THREE.Vector3(
     (Math.random() * 2 - 1) * (HALF_W - 1.5),
     0,
-    minZ + Math.random() * (NEAR_Z - 1 - minZ)
+    minZ + Math.random() * (BACK_Z - 1 - minZ)
   );
 }
 
@@ -1185,7 +1260,7 @@ function stepPhysics(obj, vel, dt, groundY, bounce = 0.35) {
   const hw = HALF_W - 0.4, hd = HALF_D - 0.4;
   if (Math.abs(obj.position.x) > hw) { obj.position.x = Math.sign(obj.position.x) * hw; vel.x *= -0.5; }
   if (obj.position.z < -hd) { obj.position.z = -hd; vel.z *= -0.5; }
-  if (obj.position.z > NEAR_Z - 0.4) { obj.position.z = NEAR_Z - 0.4; vel.z *= -0.5; }
+  if (obj.position.z > BACK_Z - 0.4) { obj.position.z = BACK_Z - 0.4; vel.z *= -0.5; }
   if (obj.position.y <= groundY) {
     obj.position.y = groundY;
     if (Math.abs(vel.y) > 4) {
@@ -2359,6 +2434,7 @@ function updateRagdoll(dt) {
 // 見下ろし視点でも見える。着弾地点には先に影が出る。
 // =====================================================
 const smalls = [];
+const PASS_Y = 1.9, PASS_Z = 45; // ステージ3の小隕石：飛ぶ高さと、どれだけ前から現れて、どれだけ後ろで消えるか
 const smallGeo = new THREE.IcosahedronGeometry(0.6, 0);
 const smallMat = new THREE.MeshStandardMaterial({ color: 0xff7043, emissive: 0x802000, flatShading: true });
 function spawnSmall(target) {
@@ -2369,9 +2445,9 @@ function spawnSmall(target) {
       target.x += (Math.random() * 2 - 1) * 2.5;
       target.z += (Math.random() * 2 - 1) * 2.5;
       target.x = THREE.MathUtils.clamp(target.x, -HALF_W + 1, HALF_W - 1);
-      target.z = THREE.MathUtils.clamp(target.z, BLAST_LINE_Z + 0.5, NEAR_Z - 1);
+      target.z = THREE.MathUtils.clamp(target.z, FRONT_Z + 0.5, BACK_Z - 1);
     } else {
-      target = randomFieldPos(BLAST_LINE_Z + 0.5);
+      target = randomFieldPos(FRONT_Z + 0.5);
     }
   }
   const mesh = new THREE.Mesh(smallGeo, smallMat);
@@ -2389,11 +2465,20 @@ function spawnSmall(target) {
   // 大きい隕石の方（奥の空）から斜めに降ってくる
   const start = target.clone().add(new THREE.Vector3(0, CONFIG.smallStartHeight, -CONFIG.smallStartBack));
   mesh.position.copy(start);
-  smalls.push({ mesh, shadow, start, target: target.clone(), t: 0 });
+  const s = { mesh, shadow, start, target: target.clone(), t: 0 };
+  if (CONFIG.mine) { // ステージ3：落ちてこないで、前から後ろへ水平に通り過ぎる
+    s.pass = true;
+    s.start.set(target.x, PASS_Y, -PASS_Z);
+    s.target.set(target.x, PASS_Y, PASS_Z);
+    s.fall = CONFIG.smallFallTime * (0.8 + Math.random() * 0.4); // 速いのと遅いのが混ざる
+    mesh.position.copy(s.start);
+  }
+  smalls.push(s);
 }
 
 // ゴリラに変身した時：小隕石が一気に降ってくる（なるべく散らばるように、ほかから遠い場所を選ぶ）
 function meteorRain() {
+  if (CONFIG.boss) return; // ボス戦では、隕石はクリスタルが降らせる
   if (CONFIG.rainCenter) { // ステージ2：真ん中に固まって降る。変身が解ける前に全部落ちてくる
     const z = (BLAST_LINE_Z + NEAR_Z) / 2;
     for (const [x, dz] of [[0, 0], [-3, -3], [3, -3], [-3, 3], [3, 3]].slice(0, CONFIG.gorillaRain)) {
@@ -2402,11 +2487,18 @@ function meteorRain() {
     }
     return;
   }
+  if (CONFIG.mine) { // ステージ3：前から、横に散らばって次々に飛んでくる
+    for (let i = 0; i < CONFIG.gorillaRain; i++) {
+      spawnSmall(new THREE.Vector3(((i * 0.382 + Math.random() * 0.15) % 1 * 2 - 1) * (HALF_W - 1), 0, 0));
+      Object.assign(smalls[smalls.length - 1], { rain: true, t: 0.17 - i * 0.025, fall: CONFIG.smallFallTime });
+    }
+    return;
+  }
   const spots = [];
   for (let i = 0; i < CONFIG.gorillaRain; i++) {
     let best = null, far = -1;
     for (let j = 0; j < 8; j++) {
-      const p = randomFieldPos(BLAST_LINE_Z + 0.5), d = Math.min(99, ...spots.map(q => q.distanceTo(p)));
+      const p = randomFieldPos(FRONT_Z + 0.5), d = Math.min(99, ...spots.map(q => q.distanceTo(p)));
       if (d > far) { far = d; best = p; }
     }
     spots.push(best);
@@ -2430,10 +2522,10 @@ const makePlea = text => {
   tex.colorSpace = THREE.SRGBColorSpace;
   return new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
 };
-const pleaMat = makePlea('壊してー'), takeMat = makePlea('拾ってー');
+const pleaMat = makePlea('壊してー');
 function addPlea(s) {
   s.mesh.rotation.set(0, 0, 0); // 文字が真上に来るように、回転を止めてまっすぐにする
-  s.plea = new THREE.Sprite(CONFIG.mine ? takeMat : pleaMat);
+  s.plea = new THREE.Sprite(pleaMat);
   s.mesh.add(s.plea); // 隕石の子にするので、点滅も消えるのも一緒
 }
 
@@ -2496,7 +2588,7 @@ function parrySmall(i, inAir = true) {
   hitstop = CONFIG.hitstop;
   playSe('parry', { rate: inAir ? 1.12 : 0.95 }); // 空中で割ると少し高い音
   shake = Math.max(shake, 0.2);
-  if (CONFIG.mine) dropCredit(pos); // ステージ3：スタッフクレジットの板が出てくる
+  if (CONFIG.mine) dropOres(pos, buffs.gorilla > 0 ? CONFIG.oreGorilla : CONFIG.oreDrop.find(([far]) => pos.distanceTo(player.position) >= far)[1]); // ステージ3：早く壊すほど、資源がたくさん出る
   else if (tutorial && (tutorial.form || tutorial.stage === 1 || isQ())) {
     // 変身チュートリアル：アイテムは順番に出すので、隕石からは出さない
   } else if (tutorial) {
@@ -2546,12 +2638,33 @@ const SHOUT_CALM = new THREE.Color(0xffd54a), SHOUT_HOT = new THREE.Color(0xff3d
 // 落ちてくる途中の小隕石だけ（着弾して地面に残っているものは除く）
 const fallingSmalls = () => smalls.filter(s => !s.landed);
 
+// ステージ3：水平に通り過ぎる小隕石を動かす。後ろへ行ってしまったか、砕けたら false
+function passSmall(s, dt) {
+  const p = s.mesh.position, smooth = THREE.MathUtils.smoothstep;
+  p.lerpVectors(s.start, s.target, s.t);
+  const side = p.x < 0 ? -1 : 1, off = Math.abs(p.x);
+  if (off < 4.8) p.x = side * THREE.MathUtils.lerp(off, 4.8, smooth(p.z, 2, 9.5)); // 背中のマシーンにぶつからないように、左右へそれる
+  p.y += 4 * smooth(p.z, 11, 19);                                                // 後ろのふくらみも、飛び越える
+  s.mesh.scale.setScalar(CONFIG.smallSize * smooth(p.z, -PASS_Z, -PASS_Z + 5));
+  s.mesh.rotation.x += dt * 8; s.mesh.rotation.y += dt * 5;
+  s.shadow.visible = p.z > -HALF_D && p.z < NEAR_Z; // 影は甲板の上だけ
+  s.shadow.position.set(p.x, 0.03, p.z);
+  s.shadow.scale.setScalar(0.75 * CONFIG.smallSize);
+  s.shadow.material.opacity = 0.4;
+  if (Math.hypot(p.x - player.position.x, p.z - player.position.z) < CONFIG.smallHitRadius && !ragdoll && !(calming && inShoutDome(p))) { // ぶつかった
+    s.target.set(p.x, 0.8, p.z);
+    smallImpact(s);
+    return false;
+  }
+  return s.t < 1;
+}
+
 function updateSmalls(dt, progress) {
   // 時間が経つほど、たくさん降ってくる
   smallTimer -= dt;
   if (smallTimer <= 0) {
     spawnSmall();
-    smallTimer = mine.stable ? CONFIG.rushInterval : THREE.MathUtils.lerp(CONFIG.smallIntervalStart, CONFIG.smallIntervalEnd, progress);
+    smallTimer = mine.stable && !tutorial ? CONFIG.rushInterval : THREE.MathUtils.lerp(CONFIG.smallIntervalStart, CONFIG.smallIntervalEnd, progress);
   }
   for (let i = smalls.length - 1; i >= 0; i--) {
     const s = smalls[i];
@@ -2565,12 +2678,12 @@ function updateSmalls(dt, progress) {
         s.plea.position.y = 1.15 + Math.abs(Math.sin(s.linger * 4.5)) * 0.15;
       }
       if (calming && inShoutDome(s.mesh.position)) { parrySmall(i, false); continue; }
-      if (canTakeOre(s)) { takeOre(i); continue; } // ステージ3：触ると資源を回収
       if (s.linger <= 0) removeSmall(i);
       continue;
     }
     if (!(s.t >= s.hang)) s.t += dt / (s.fall ?? CONFIG.smallFallTime); // hang があれば、そこで宙に止まる（QTE用）
     // fall があればその秒数で落ちる（チュートリアル用）
+    if (s.pass) { if (passSmall(s, dt)) { if (calming && inShoutDome(s.mesh.position)) parrySmall(i); } else removeSmall(i); continue; }
     const t = Math.min(s.t, 1);
     s.mesh.position.lerpVectors(s.start, s.target, t); // 一定の速さでゆっくり落ちる
     s.mesh.position.y = Math.max(s.mesh.position.y, 0.5 * CONFIG.smallSize);
@@ -2584,14 +2697,14 @@ function updateSmalls(dt, progress) {
     if (calming && inShoutDome(s.mesh.position)) { parrySmall(i); continue; }
     if (t >= 1) {
       smallImpact(s);
-      if (s.vanish) { if (CONFIG.mine) takeOre(i); else removeSmall(i); continue; } // 変身中のキャラに当たった分は砕けて消える（船も無事）
+      if (s.vanish) { removeSmall(i); continue; } // 変身中のキャラに当たった分は砕けて消える（船も無事）
       if (!s.rain) hitHull(s.target);             // ゴリラの隕石の雨では、船は傷つかない
       // すぐ消さずに、地面に少し残す
       s.landed = true;
-      s.linger = tutorial && !CONFIG.mine ? 1.2 : CONFIG.smallLinger; // チュートリアルでは空中パリィを練習してほしいので早めに消す
+      s.linger = tutorial ? 1.2 : CONFIG.smallLinger; // チュートリアルでは空中パリィを練習してほしいので早めに消す
       s.shadow.visible = false;
       s.mesh.position.set(s.target.x, 0.5 * CONFIG.smallSize, s.target.z);
-      if (!tutorial || CONFIG.mine) addPlea(s); // チュートリアルではセリフと重なるので言わない
+      if (!tutorial) addPlea(s); // チュートリアルではセリフと重なるので言わない
     }
   }
 }
@@ -2771,14 +2884,765 @@ function updateItems(dt) {
 }
 
 // =====================================================
-// ステージ3：資源集め
-//   落ちた隕石に触る   → 資源が1つ手に入る
-//   叫んで隕石を壊す   → 中からスタッフクレジットの板が出る（全部で8枚）
-//   8枚を安定装置に入れる → 安定。あとは時間いっぱいまで資源を集める
-//   時間切れ           → 安定していればクリア。していなければ資源が暴走して大爆発
-//   変身は、甲板にある3つの台座のアイテムに触る（取ったアイテムは CONFIG.padTime 秒で復活する）
+// 最終ステージ：ボス「ウチュウイロナゲエッスネクジラ」
+//   見た目は shiryou/boss-kujira.html で決めた形（頭が -x 向き）。敵ではなく、鉱石に寄生されて苦しんでいるだけ
 // =====================================================
-const mine = { got: 0, stable: false, pile: [] }; // pile：装置の横に積み上がる資源
+function makeWhale() {
+  const { lerp, smoothstep, clamp } = THREE.MathUtils, TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
+  // 決まった顔の形（見本のページの「決定した形」）
+  const M = { hump: 0.64, humpAt: 0.76, end: 0.128, endY: -0.27, bend: 1.83, top: 0.05, arch: 0.05, jaw: 0.33, tipY: 1.015, len: 3.96, point: 0.55, eyeY: 0.175, eyeU: 0.125, eyeFlat: 0.7, eyeSize: 0.68, thick: 0.03, rings: 4, ringRound: 0.2, pupil: 0.545, puff: 0.495 };
+  const L = 42, SNOUT = 0.12, STONES = [0.37, 0.53, 0.68], NU = 130, NA = 53, HEAD = 46, TOP = 22; // HEAD：先端から口の端までの輪切りの数、TOP：上あご側の列の数
+  const curve = pts => u => { // 点をなめらかにつなぐ。鼻先は丸く
+    let i = 0;
+    while (i < pts.length - 2 && u > pts[i + 1][0]) i++;
+    const [a, p] = pts[i], [b, q] = pts[i + 1];
+    return lerp(p, q, smoothstep(u, a, b)) * Math.sqrt(1 - (1 - Math.min(1, u / 0.045)) ** 2);
+  };
+  const thin = u => 1 - M.point * 0.62 * (1 - smoothstep(u, 0, SNOUT));
+  const rx0 = curve([[0, 1.5], [0.05, 2.1], [0.16, 2.9], [0.34, 3.1], [0.6, 2], [0.85, 0.75], [1, 0.3]]), ry0 = curve([[0, 1.3], [0.05, 1.8], [0.16, 2.6], [0.34, 2.9], [0.6, 2], [0.85, 0.85], [1, 0.3]]);
+  const rx = u => rx0(u) * thin(u), ry = u => ry0(u) * thin(u), low = u => ry(u) * (1 + M.jaw * smoothstep(u, 0, 0.09) * (1 - smoothstep(u, 0.2, 0.44)));
+  const canvasTex = (c, wrap = false) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  const makeCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+
+  // 宇宙色の肌。のどのしまと、鉱石の根元から広がる光るひび
+  const W = 2048, H = 1024, [skinC, g] = makeCanvas(W, H);
+  {
+    let seed = 6305;
+    const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, colors = ['#0c1030', '#3b2a8c', '#7a2f94', '#1b5f96'], belly = '#6f86d6';
+    g.fillStyle = colors[0]; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 70; i++) { // 星雲
+      const x = R() * W, y = R() * H, r = 70 + R() * 230, col = colors[1 + i % 3];
+      for (const dy of [-H, 0, H]) {
+        const q = g.createRadialGradient(x, y + dy, 0, x, y + dy, r);
+        q.addColorStop(0, col + '70'); q.addColorStop(1, col + '00');
+        g.fillStyle = q; g.fillRect(x - r, y + dy - r, r * 2, r * 2);
+      }
+    }
+    g.globalCompositeOperation = 'source-over';
+    const b = g.createLinearGradient(0, H * 0.06, 0, H * 0.44); // お腹は明るい
+    b.addColorStop(0, belly + '00'); b.addColorStop(0.5, belly + 'b0'); b.addColorStop(1, belly + '00');
+    g.fillStyle = b; g.fillRect(0, 0, W * 0.85, H * 0.5);
+    for (let i = 0; i < 19; i++) { // のどのしま
+      const v = i / 18 * 2 - 1, y = H * (0.25 + v * 0.2), x0 = W * (0.012 + 0.05 * v * v), x1 = W * (0.42 - 0.1 * v * v);
+      for (const [dy, w, col] of [[0, 8, 'rgba(178,190,255,'], [8, 6, 'rgba(8,8,44,']]) {
+        const q = g.createLinearGradient(x0, 0, x1, 0);
+        for (const [at, a] of [[0, 0], [0.12, 0.62], [0.75, 0.5], [1, 0]]) q.addColorStop(at, col + a + ')');
+        g.strokeStyle = q; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y + dy); g.lineTo(x1, y + dy); g.stroke();
+      }
+    }
+    for (let i = 0; i < 620; i++) { // 星
+      const s = R() ** 5 * 4 + 0.9;
+      g.fillStyle = `rgba(${230 + R() * 25},${225 + R() * 30},255,${0.45 + R() * 0.55})`;
+      g.beginPath(); g.arc(R() * W, R() * H, s, 0, TAU); g.fill();
+    }
+    const crack = (x, y, a, len, w) => {
+      g.beginPath(); g.moveTo(x, y);
+      for (let i = 0; i < 6; i++) {
+        a += (R() - 0.5) * 0.9; x += Math.cos(a) * len / 6; y += Math.sin(a) * len / 6;
+        g.lineTo(x, y);
+        if (w > 3 && R() < 0.45) { const keep = [x, y]; g.strokeStyle = '#7df3ff'; g.lineWidth = w; g.stroke(); crack(x, y, a + (R() < 0.5 ? -0.8 : 0.8), len * 0.5, w * 0.55); g.beginPath(); g.moveTo(...keep); }
+      }
+      g.strokeStyle = '#7df3ff'; g.lineWidth = w; g.stroke();
+    };
+    g.lineJoin = g.lineCap = 'round'; g.shadowColor = '#27c8ff'; g.shadowBlur = 16;
+    for (const u of STONES) for (let i = 0; i < 9; i++) crack(u * W, H * 0.75, i / 9 * TAU, 130 + R() * 90, 6);
+  }
+  const skin = canvasTex(skinC, true), whale = new THREE.Group(), ticks = [];
+
+  // 背骨：頭はまっすぐ、うしろほど大きくうねる
+  const spine = (u, t) => {
+    const e = smoothstep(u, 0.2, 1), tip = u < SNOUT ? M.len * (1 - u / SNOUT) ** 1.6 : 0;
+    return V((u - 0.42) * L - tip, M.tipY * (1 - smoothstep(u, 0, 0.17)) + Math.sin(u * 5 - t * 0.8) * 1.2 * e, Math.cos(u * 3.4 - t * 0.5) * 0.96 * e - e * L * 0.12);
+  };
+  const frame = (u, t) => { // その場所の { 真ん中, 前, 上, 横 }
+    const c = spine(u, t), f = spine(Math.max(0, u - 0.01), t).sub(spine(Math.min(1, u + 0.01), t)).normalize(), s = f.clone().cross(UP).normalize();
+    return { c, f, s, up: s.clone().cross(f) };
+  };
+  const surf = (u, a, t, out = 0, F = frame(u, t)) => F.c.clone().addScaledVector(F.up, Math.sin(a) * ((Math.sin(a) < 0 ? low(u) : ry(u)) + out)).addScaledVector(F.s, Math.cos(a) * (rx(u) + out));
+  const stick = (o, u, t) => { const F = frame(u, t); o.position.copy(F.c); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.f, F.up, F.s)); };
+
+  // 口が開く仕組み：頭の皮を、口の線で上あごと下あごに切り分けておき、口の端をちょうつがいにして回す
+  let gape = 0; // 今の開き具合（0〜1）
+  const mouthY = u => { // その場所での、口の線の高さ
+    const u0 = 0.009, thin0 = thin(u0), top = Math.min(M.top * thin0, ry(u0) * 0.93);
+    if (u < u0) return top + M.arch * 0.6 * thin0 * (1 - (rx(u) / rx(u0)) ** 2);
+    const s = Math.min(1, (u - u0) / (M.end - u0));
+    return clamp(lerp(top, M.endY, s ** M.bend) + M.hump * (s < M.humpAt ? smoothstep(s, 0, M.humpAt) : 1 - smoothstep(s, M.humpAt, 1)), -low(u) * 0.97, ry(u) * 0.97);
+  };
+  const F1 = frame(M.end, 0), hinge = F1.c.clone().addScaledVector(F1.up, mouthY(M.end));
+  const jaw = (p, u, d, lower) => { // d：口の線からの深さ（0 が線の上、1 があごの底）
+    if (!gape) return p;
+    const end = M.end, w = lower ? 1 - smoothstep(u, end * (1 - 0.72 * d), end + 0.001 + 0.2 * d) : 1 - smoothstep(u, end * 0.25, end), a = (lower ? 0.8 : -0.2) * gape * w;
+    const x = p.x - hinge.x, y = p.y - hinge.y, c = Math.cos(a), s = Math.sin(a);
+    p.x = hinge.x + x * c - y * s; p.y = hinge.y + x * s + y * c;
+    if (lower) { // のどの風船：中に大きな玉があるとみなして、皮を内側から押し広げる
+      if (u < end) p.z *= 1 + 0.25 * gape * M.puff * Math.sin(u / end * Math.PI);
+      const f = gape * smoothstep(d, 0, 0.3) * (1 - smoothstep(u, 0.32, 0.46));
+      if (f) {
+        const cx = hinge.x - 0.6, cy = hinge.y - 2.5 * gape, X = p.x - cx, Y = p.y - cy, Z = p.z, l = Math.max(0.15, Math.hypot(X / 6.2, Y / 4.6, Z / 4.7) / lerp(0.62, 1.38, M.puff / 2));
+        const k = lerp(1, (l + 1 + Math.sqrt((l - 1) ** 2 + 0.04)) / 2 / l, f);
+        p.x = cx + X * k; p.y = cy + Y * k; p.z = Z * k;
+      }
+    }
+    return p;
+  };
+
+  // 体
+  const geo = new THREE.BufferGeometry(), pos = new Float32Array((NU + 1) * (NA + 1) * 3), uv = [], idx = [], rows = [], angs = [];
+  for (let i = 0; i <= NU; i++) {
+    const u = rows[i] = i <= HEAD ? M.end * (i / HEAD) ** 2 : lerp(M.end, 1, ((i - HEAD) / (NU - HEAD)) ** 1.5); // 頭の方を細かく
+    let m = 0;
+    if (i) { const q = Math.min(u, M.end), y = mouthY(q); m = Math.asin(clamp(y / (y < 0 ? low(q) : ry(q)), -1, 1)); }
+    for (let j = 0; j <= NA; j++) {
+      const a = j <= TOP ? lerp(m, Math.PI - m, j / TOP) : lerp(Math.PI - m, TAU + m, (j - TOP - 1) / (NA - TOP - 1));
+      angs.push(a); uv.push(u, a / TAU);
+      if (i < NU && j < NA && j !== TOP) { const p = i * (NA + 1) + j, q = p + NA + 1; idx.push(p, p + 1, q, q, p + 1, q + 1); } // TOP は、上あごと下あごの切れ目
+    }
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+  const skinAt = (i, j, t, F) => jaw(surf(rows[i], angs[i * (NA + 1) + j], t, 0, F), rows[i], j > TOP ? Math.sin((j - TOP - 1) / (NA - TOP - 1) * Math.PI) : 0, j > TOP);
+  const body = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: skin, emissiveMap: skin, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.55, side: THREE.DoubleSide }));
+  body.frustumCulled = false;
+  whale.add(body);
+  ticks.push(t => {
+    for (let i = 0, n = 0; i <= NU; i++) {
+      const F = frame(rows[i], t);
+      for (let j = 0; j <= NA; j++) { const p = skinAt(i, j, t, F); pos[n++] = p.x; pos[n++] = p.y; pos[n++] = p.z; }
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals();
+    const N = geo.attributes.normal;
+    for (let i = HEAD; i <= NU; i++) for (const [a, b] of [[0, NA], [TOP, TOP + 1]]) { // 口より後ろは、切れ目が見えないようにつなぐ
+      const p = i * (NA + 1) + a, q = i * (NA + 1) + b, x = N.getX(p) + N.getX(q), y = N.getY(p) + N.getY(q), z = N.getZ(p) + N.getZ(q), l = Math.hypot(x, y, z) || 1;
+      N.setXYZ(p, x / l, y / l, z / l); N.setXYZ(q, x / l, y / l, z / l);
+    }
+  });
+
+  // 目：どら焼きの形。瞳には白・茶・黒の輪っか
+  const flat = (1 - 0.5 * M.eyeFlat) / (1 + 0.9 * M.eyeFlat), [eyeC, e2] = makeCanvas(512, 512), RING = ['#f6f1e8', '#8a5230', '#0c0807'];
+  const disc = (r, c) => { e2.fillStyle = c; e2.beginPath(); e2.ellipse(256, 256, r * 256 * lerp(1, flat, M.ringRound), r * 256, 0, 0, TAU); e2.fill(); };
+  e2.fillStyle = RING[2]; e2.fillRect(0, 0, 512, 512);
+  for (let i = M.rings - 1; i >= 0; i--) disc(lerp(M.pupil, lerp(0.9, 1.1, M.ringRound), (i + 1) / M.rings), RING[i % 3]);
+  disc(M.pupil, RING[2]);
+  const eyeTex = canvasTex(eyeC), eyeMat = new THREE.MeshStandardMaterial({ map: eyeTex, emissiveMap: eyeTex, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.5 });
+  const bunMat = new THREE.MeshStandardMaterial({ color: 0x4a40a4, emissive: 0x2a2370, emissiveIntensity: 0.5, roughness: 0.5, side: THREE.DoubleSide }), bunGeo = new THREE.BufferGeometry();
+  { // どら焼きの皮：真ん中がぷっくりした三日月
+    const p = [], id = [], N = 40, K = 14;
+    for (let i = 0; i <= N; i++) {
+      const a = i / N * Math.PI, fat = 0.1 + 0.3 * Math.sin(a) ** 0.8;
+      for (let j = 0; j <= K; j++) {
+        const b = j / K * TAU, r = 0.98 + fat * 0.55 + Math.cos(b) * fat;
+        p.push(Math.cos(a) * r, Math.sin(a) * r, 0.28 + Math.sin(b) * fat * 1.5);
+        if (i < N && j < K) { const q = i * (K + 1) + j, w = q + K + 1; id.push(q, w, q + 1, w, w + 1, q + 1); }
+      }
+    }
+    bunGeo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); bunGeo.setIndex(id); bunGeo.computeVertexNormals();
+  }
+  const ER = 0.27, ball = new THREE.SphereGeometry(ER, 48, 32);
+  for (let i = 0, q = ball.attributes; i < q.uv.count; i++) q.uv.setXY(i, 0.5 + q.position.getX(i) / ER / 2, 0.5 + q.position.getY(i) / ER / 2);
+  for (const A of [M.eyeY, Math.PI - M.eyeY]) {
+    const e = new THREE.Group(), out = surf(M.eyeU, A, 0, 1).sub(surf(M.eyeU, A, 0)).normalize();
+    out.x -= 0.15; out.normalize(); // 少し前を向く
+    const right = UP.clone().cross(out).normalize();
+    e.position.copy(surf(M.eyeU, A, 0, -ER * 0.2));
+    e.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, out.clone().cross(right), out));
+    e.scale.set(1 + 0.9 * M.eyeFlat, 1 - 0.5 * M.eyeFlat, 1).multiplyScalar(M.eyeSize);
+    e.add(new THREE.Mesh(ball, eyeMat));
+    for (const up of [1, -1]) { const bun = new THREE.Mesh(bunGeo, bunMat); bun.scale.set(ER, ER * up, ER); e.add(bun); }
+    whale.add(e);
+  }
+
+  // 口の中：上の天井と、舌のある床。奥は光を返さない真っ黒
+  const C = 24, wall = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const sheet = (cols, m) => {
+    const s = new THREE.BufferGeometry(), n = (HEAD + 1) * (cols + 1), id = [];
+    for (const [a, k] of [['position', 3], ['color', 3], ['uv', 2]]) s.setAttribute(a, new THREE.BufferAttribute(new Float32Array(n * k), k));
+    for (let i = 0; i < HEAD; i++) for (let j = 0; j < cols; j++) { const a = i * (cols + 1) + j, b = a + cols + 1; id.push(a, a + 1, b, b, a + 1, b + 1); }
+    s.setIndex(id);
+    const o = new THREE.Mesh(s, m); o.frustumCulled = false; whale.add(o);
+    return s;
+  };
+  const roof = sheet(C, wall), floor = sheet(C, wall), [combC, g3] = makeCanvas(1024, 128);
+  for (let i = 0; i < 64; i++) { // ヒゲ板：歯の代わりの、くしのようなブラシ
+    const q = g3.createLinearGradient(0, 0, 0, 128), y = 108 + i % 3 * 5;
+    q.addColorStop(0, '#8f7fc4'); q.addColorStop(1, '#efe6ff');
+    g3.fillStyle = q; g3.beginPath(); g3.moveTo(i * 16 + 1, 0); g3.lineTo(i * 16 + 15, 0); g3.lineTo(i * 16 + 14, y); g3.arc(i * 16 + 8, y, 6, 0, Math.PI); g3.fill();
+  }
+  const comb = new THREE.MeshLambertMaterial({ map: canvasTex(combC, true), vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide }), brush = [sheet(4, comb), sheet(4, comb)];
+  const ink = new THREE.MeshBasicMaterial({ color: 0x0a0a22 }), lips = [0, 1].map(() => { const l = new THREE.Mesh(new THREE.BufferGeometry(), ink); l.frustumCulled = false; whale.add(l); return l; });
+  const cFront = new THREE.Color(0x7a3a78), cBack = new THREE.Color(0), cTongue = new THREE.Color(0xb85f8c), col = new THREE.Color(), reach = [0];
+  for (let i = 1; i <= HEAD; i++) reach.push(reach[i - 1] + spine(rows[i], 0).distanceTo(spine(rows[i - 1], 0)) / 5);
+  const inside = () => {
+    const edge = [[], [], [], []]; // 上の左右、下の左右のふち
+    for (let i = 0; i <= HEAD; i++) {
+      const u = rows[i], F = frame(u, 0), [ur, ul, ll, lr] = [0, TOP, TOP + 1, NA].map(j => skinAt(i, j, 0, F)), y = mouthY(u), s = i / HEAD, deep = Math.sqrt(1 - s ** 6);
+      edge[0].push(ul); edge[1].push(ur); edge[2].push(ll); edge[3].push(lr);
+      const up = Math.max(0, ry(u) - y) * 0.4 * deep, down = Math.max(0, low(u) + y) * (0.6 + gape * M.puff * 0.6) * deep;
+      for (let j = 0; j <= C; j++) {
+        const q = j / C, n = i * (C + 1) + j, arc = Math.sin(q * Math.PI) ** 0.6, a = ul.clone().lerp(ur, q), b = ll.clone().lerp(lr, q), x = Math.abs(q * 2 - 1);
+        const tongue = (1 - smoothstep(x, 0.3, 0.62)) * smoothstep(s, 0.2, 0.42);
+        a.y += up * arc; b.y -= down * arc * (1 - 0.5 * tongue);
+        roof.attributes.position.setXYZ(n, a.x, a.y, a.z); floor.attributes.position.setXYZ(n, b.x, b.y, b.z);
+        col.copy(cFront).lerp(cBack, smoothstep(s, 0.02, 0.3)); roof.attributes.color.setXYZ(n, col.r, col.g, col.b);
+        col.copy(cFront).lerp(cTongue, tongue).lerp(cBack, Math.max(smoothstep(s, 0.22, 0.66), 0.75 * smoothstep(x, 0.55, 0.95) * smoothstep(s, 0.1, 0.4))); floor.attributes.color.setXYZ(n, col.r, col.g, col.b);
+      }
+      [ul, ur].forEach((e, n) => {
+        const mid = ul.clone().lerp(ur, 0.5), len = Math.max(0, low(u) + y) * 0.42 * deep * smoothstep(s, 0.04, 0.25), b = lerp(1.15, 0, smoothstep(s, 0.4, 0.95));
+        for (let j = 0; j <= 4; j++) {
+          const o = e.clone().lerp(mid, 0.07 + 0.1 * j / 4), r = i * 5 + j, at = brush[n].attributes;
+          at.position.setXYZ(r, o.x, o.y + 0.04 - len * j / 4, o.z); at.uv.setXY(r, reach[i], 1 - j / 4); at.color.setXYZ(r, b, b, b);
+        }
+      });
+    }
+    for (const s of [roof, floor, ...brush]) { for (const a of ['position', 'color', 'uv']) s.attributes[a].needsUpdate = true; s.computeVertexNormals(); }
+    lips.forEach((l, n) => { // くちびるの線：閉じている時は重なって、1本の口の線に見える
+      const pts = [];
+      for (const p of [...edge[n * 2].slice().reverse(), ...edge[n * 2 + 1]]) if (!pts.length || pts.at(-1).distanceTo(p) > 0.004) pts.push(p);
+      l.geometry.dispose(); l.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 120, M.thick, 6);
+    });
+  };
+  inside();
+
+  // ひれ（胸と尾）
+  const finMat = new THREE.MeshStandardMaterial({ color: 0x5a4fc0, emissive: 0x5a4fc0, emissiveIntensity: 0.35, roughness: 0.6, side: THREE.DoubleSide });
+  const plate = pts => new THREE.ExtrudeGeometry(new THREE.Shape(new THREE.SplineCurve(pts.map(p => new THREE.Vector2(...p))).getPoints(60)), { depth: 0.16, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2 }).rotateX(Math.PI / 2);
+  for (const side of [-1, 1]) {
+    const fin = new THREE.Group(), m = new THREE.Mesh(plate([[0.9, 0], [0.6, 2.4], [-1, 4.8], [-1.7, 4.9], [-1.5, 3], [-1, 0], [0.9, 0]]), finMat);
+    m.scale.z = side; fin.add(m); whale.add(fin);
+    ticks.push(t => { stick(fin, 0.29, t); fin.position.copy(surf(0.29, side > 0 ? -0.45 : Math.PI + 0.45, t, -0.35)); fin.rotateX(side * (0.45 + Math.sin(t * 1.1) * 0.22)); });
+  }
+  const tail = new THREE.Group(), fluke = new THREE.Mesh(plate([[1, 0], [0.2, 1.5], [-1.3, 3.9], [-1.9, 3.8], [-1.5, 1.6], [-1, 0], [-1.5, -1.6], [-1.9, -3.8], [-1.3, -3.9], [0.2, -1.5], [1, 0]]), finMat);
+  fluke.position.x = -0.5; fluke.scale.setScalar(1.1); tail.add(fluke); whale.add(tail);
+  ticks.push(t => { stick(tail, 0.985, t); tail.rotateZ(Math.sin(t * 0.8 + 1) * 0.3); });
+
+  // 背中の3つの鉱石
+  const gems = STONES.map((u, i) => {
+    const group = new THREE.Group(), s = 0.5 * [1, 1.2, 0.85][i], gem = new THREE.MeshStandardMaterial({ color: 0x59e6ff, emissive: 0x1aa6d6, emissiveIntensity: 0.9, flatShading: true, roughness: 0.2, transparent: true, opacity: 0.93 });
+    for (const [x, z, ax, az, r, h] of [[0, 0, 0.08, 0.2, 0.95, 5], [1.05, 0.5, 0.5, -0.45, 0.42, 2.3], [-1, -0.5, -0.45, 0.7, 0.5, 2.7], [-0.55, 0.95, 0.75, 0.35, 0.34, 1.8], [0.6, -0.95, -0.7, -0.25, 0.32, 1.6]]) {
+      const c = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(r * s, r * s * 0.72, h * s * 0.68, 6), gem), b = new THREE.Mesh(new THREE.ConeGeometry(r * s, h * s * 0.32, 6), gem);
+      a.position.y = h * s * 0.34; b.position.y = h * s * 0.84;
+      c.add(a, b); c.position.set(x * s, -0.3, z * s); c.rotation.set(ax, i, az); group.add(c);
+    }
+    whale.add(group);
+    ticks.push(t => { const F = frame(u, t); stick(group, u, t); group.position.addScaledVector(F.up, ry(u)); });
+    return { group, mat: gem };
+  });
+  return {
+    group: whale, gems, hinge, blowhole: surf(0.14, Math.PI / 2, 0, 0.1),
+    open: () => gape, setOpen: v => { if (Math.abs(v - gape) > 1e-4) { gape = v; inside(); } },
+    tick: t => { for (const f of ticks) f(t); },
+  };
+}
+
+// --- ボス戦の進み具合（boss.phase）
+//   enter クジラが正面から来る → suck 吸い込み（正面のカメラ）→ turn 背中を向ける → beam 潮ビーム（見下ろし）→ leave いったん離れる
+//   これで1回（cycle）。3回くり返す（次元の隙間と、ぶつけまくりはこれから作る）
+const BOSS_SUCK = [ // 1回目・2回目・3回目の、吸い込み。side：クジラが来る方（1 = 右、-1 = 左）、pull：引っぱる速さ（主人公の足は 6）、every：デブリが出る間隔（秒）
+  { side: 1, time: 15, pull: 2.4, every: 0.95, stop: 0.75, speed: 17, big: 0 },      // stop：甲板の端で止まっている秒数、speed：突っ込む速さ、big：大きいデブリの割合
+  { side: -1, time: 16, pull: 3, every: 0.75, stop: 0.65, speed: 20, big: 0.15 },
+  { side: 1, time: 17, pull: 3.6, every: 0.6, stop: 0.55, speed: 23, big: 0.3 },
+];
+const BOSS_BEAM = [ // 潮ビーム。count：何回撃つか、lanes：1回に何本か、warn：雨が降り出してから撃つまでの秒数、width：太さ [最小, 最大]（甲板の奥行きは 24）
+  { count: 5, lanes: 1, warn: 1.7, width: [6, 12] },
+  { count: 5, lanes: 2, warn: 1.7, width: [5, 8.5] },
+  { count: 5, lanes: 3, warn: 1.7, width: [4, 6.5] },
+];
+const BEAM_HOLD = 0.75, BEAM_STEP = 0.5;  // 1本が出ている秒数と、次の1本までの間
+const BOSS_SCALE = 5.7;                   // クジラの大きさ（船の約3.4倍の長さ）
+const DECK_Z = (NEAR_Z - HALF_D) / 2;     // 甲板の真ん中（奥行き）
+const BOSS_CAM = { back: 1.15, pos: [-31, 14.5], look: [14, 7], fov: 63, high: 26, gap: 12, nod: 0.32 }; // カメラ。back：見下ろしの時に、どれだけ離れるか。pos・look：正面の時の場所と見る先 [横, 高さ]、fov：正面の時の画角（大きいほど広く、迫力が出る）、high：クジラの口の高さ（上げるほど舌が見える）、gap：クジラと甲板のすき間（広いほど口全体が入る）、nod：鼻先を下へ向ける角度
+let boss = null;
+const bossNoShout = () => !!boss && boss.phase !== 'crystal'; // 叫べるのは、クリスタルの場面（次元の隙間）だけ。それまでは、ゲージもCの案内も出さない
+const junkModels = [], junks = [];
+const smooth01 = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
+function setupBoss() {
+  document.body.classList.add('boss');
+  for (const m of slotMarkers) m.visible = false;
+  for (const r of rolls) { r.mesh.visible = false; r.state = 'hidden'; } // 板は、ぶつけまくりで出てくる
+  wallZone.visible = blastLine.visible = false;
+  FRONT_Z = -HALF_D + 0.5; BACK_Z = NEAR_Z; // 甲板の端から端まで動ける
+  player.position.z = DECK_Z;
+  const whale = makeWhale();
+  whale.group.scale.setScalar(BOSS_SCALE);
+  scene.add(whale.group);
+  // 吸い込まれる風のすじ
+  const wind = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0, depthWrite: false }), 90);
+  wind.frustumCulled = false;
+  wind.userData.list = Array.from({ length: 90 }, () => ({ x: Math.random() * 62 - 20, y: 0.3 + Math.random() * 9, z: Math.random() * 40 - 23, len: 2 + Math.random() * 5, speed: 26 + Math.random() * 22 }));
+  scene.add(wind);
+  boss = { whale, wind, cycle: 0, phase: 'enter', t: 0, side: 1, along: 0, back: false, toss: null, front: 0, power: 0, junkTimer: 0, safe: 0, sw: null, pad: makeRisePad('speed'), drops: [], beams: [], bits: [], shots: 0, aimZ: DECK_Z, aimY: 2 };
+  makeJunkModels();
+  makeBeamParts();
+  bossPhase('enter');
+}
+const bossSay = (big, small = '') => { const el = document.getElementById('bossText'); el.innerHTML = `<b>${big}</b><small>${small}</small>`; el.getAnimations().forEach(a => a.cancel()); el.animate([{ opacity: 0, transform: 'translate(-50%, -12px)' }, { opacity: 1, transform: 'translate(-50%, 0)', offset: 0.1 }, { opacity: 1, transform: 'translate(-50%, 0)', offset: 0.85 }, { opacity: 0, transform: 'translate(-50%, 0)' }], { duration: 3600 }); };
+function bossPhase(name) { // 次の場面へ
+  const b = boss;
+  b.phase = name; b.t = 0;
+  if (name === 'enter') {
+    b.side = BOSS_SUCK[b.cycle].side; b.back = false; b.junkTimer = 0.4;
+    b.pad.taken = false;
+    b.pad.group.position.set(-b.side * 7, 0, b.side > 0 ? -HALF_D + 2.6 : NEAR_Z - 2.6); // 画面の左下
+    b.pad.group.rotation.y = -b.side * Math.PI / 2;                                       // アイテムはカメラの方を向く
+  }
+  if (name === 'turn') { // 吸い込みは、ここでおしまい。変身も解ける
+    b.pad.want = false;
+    for (const j of junks) if (j.state !== 'go') j.state = 'fall';
+    if (formed()) { buffs.speed = buffs.aim = buffs.gorilla = 0; spawnRing(player.position, 0xffffff, 3); playSe('land', { vol: 0.5, rate: 1.5 }); }
+  }
+  if (name === 'beam') { b.shots = 0; b.wait = 0.5; }
+}
+
+// --- 変身の台座：ひとしくん人形みたいに、甲板の穴から下からスッとせり上がってくる
+function makeRisePad(kind) {
+  const group = new THREE.Group(), color = ITEM_COLORS[kind], stone = new THREE.MeshStandardMaterial({ color: 0x4a5670, roughness: 0.5, metalness: 0.4 });
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(1.15, 40), new THREE.MeshBasicMaterial({ color: 0x05060c })), rim = new THREE.Mesh(new THREE.RingGeometry(1.08, 1.24, 40), new THREE.MeshBasicMaterial({ color }));
+  hole.rotation.x = rim.rotation.x = -Math.PI / 2; hole.position.y = 0.02; rim.position.y = 0.03;
+  const lift = new THREE.Group(), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 2.6, 32), stone), top = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.14, 32), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.5 })), item = itemModels[kind].clone();
+  pole.position.y = -1.3; pole.castShadow = true; item.position.y = 0.85; item.scale.setScalar(1.25);
+  lift.add(pole, top, item);
+  group.add(hole, rim, lift);
+  group.visible = false;
+  scene.add(group);
+  return { kind, group, hole, rim, lift, item, up: 0, want: false, taken: false };
+}
+const riseEase = k => k >= 1 ? 1 : 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2; // 最後に少しだけ行きすぎて、ピタッと止まる
+function updateRisePad(p, dt) {
+  const before = p.up;
+  p.up = THREE.MathUtils.clamp(p.up + (p.want ? dt / 0.9 : -dt / 0.5), 0, 1);
+  if (before === 0 && p.up > 0) { p.item.visible = true; playSe('hatch', { vol: 0.9, rate: 0.8, len: 1.1 }); }
+  if (before < 1 && p.up === 1) { spawnRing(p.group.position, ITEM_COLORS[p.kind], 3); playSe('count', { rate: 1.3, inTune: true }); }
+  p.group.visible = p.up > 0;
+  if (!p.up) return;
+  const open = Math.min(1, p.up * 4);                     // 穴が開いてから
+  p.hole.scale.setScalar(open); p.rim.scale.setScalar(open);
+  p.lift.position.y = THREE.MathUtils.lerp(-2.9, 0.85, riseEase(THREE.MathUtils.clamp((p.up - 0.2) / 0.8, 0, 1))); // スッと上がる
+  p.lift.visible = p.lift.position.y > -2.8;
+  p.item.children.at(-1).rotation.set(-0.3, Math.PI + Math.sin(performance.now() / 380) * 0.5, 0);
+  if (p.up < 1 || p.taken || ragdoll || fainted || henshin || Math.hypot(player.position.x - p.group.position.x, player.position.z - p.group.position.z) > 1.7 || blockedByForm()) return;
+  p.taken = true; p.want = false; p.item.visible = false;
+  CONFIG.itemTime = Math.max(0.1, BOSS_SUCK[boss.cycle].time - boss.t); // 変身は、吸い込みが終わるまで続く
+  spawnRing(p.group.position, ITEM_COLORS[p.kind], 2);
+  transformTo(p.kind);
+}
+
+// --- スペースデブリ：口と反対側の、甲板の端の下からフッと出てくる（rise）→ 一旦止まる（stop）→ 口へ向かって突っ込む（go）
+function makeJunkModels() {
+  const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.25, roughness: 0.5, metalness: 0.3, flatShading: true, ...o });
+  const steel = mat(0xb9c2d0), gold = mat(0xe0a94a), blue = mat(0x3563c9), red = mat(0xd9503f), dark = mat(0x4a5163);
+  const model = parts => { const g = new THREE.Group(); for (const [geo, m, x = 0, y = 0, z = 0, rx = 0, rz = 0] of parts) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); o.castShadow = true; g.add(o); } junkModels.push(g); };
+  const B = (...a) => new THREE.BoxGeometry(...a), Y = (...a) => new THREE.CylinderGeometry(...a);
+  model([[B(0.7, 0.7, 0.7), gold], [B(1.1, 0.06, 0.6), blue, 0.95], [B(1.1, 0.06, 0.6), blue, -0.95], [Y(0.3, 0.1, 0.2, 14), steel, 0, 0.45]]); // こわれた人工衛星
+  model([[Y(0.34, 0.34, 0.3, 6), steel, 0, 0.45], [Y(0.18, 0.18, 1, 10), dark, 0, -0.15]]);                                                    // 大きなネジ
+  model([[Y(0.42, 0.42, 1.05, 14), red], [Y(0.45, 0.45, 0.08, 14), steel, 0, 0.3], [Y(0.45, 0.45, 0.08, 14), steel, 0, -0.3]]);               // ドラム缶
+  model([[B(1.3, 0.08, 0.9), steel, 0, 0, 0, 0.2], [B(0.5, 0.1, 0.3), dark, 0.3, 0.08, 0.2, 0.2]]);                                         // はがれた外板
+  model([[B(0.2, 0.14, 1.2), steel], [B(0.55, 0.16, 0.2), steel, 0, 0, 0.62], [B(0.16, 0.16, 0.3), steel, 0.2, 0, 0.8], [B(0.16, 0.16, 0.3), steel, -0.2, 0, 0.8]]); // スパナ
+}
+const randomJunk = () => junkModels[Math.floor(Math.random() * junkModels.length)].clone();
+const randomSpin = v => new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(v);
+const JUNK_RISE = 0.4; // 下からフッと出てくる秒数
+function spawnJunk(s) {
+  const big = Math.random() < s.big, mesh = randomJunk(), r = big ? 2.2 : 1.35, y = big ? 2.4 : 1.6; // r：当たりの大きさ（半径）
+  const z = Math.random() < 0.5 ? player.position.z + (Math.random() - 0.5) * 3 : -HALF_D + 1.5 + Math.random() * (NEAR_Z + HALF_D - 3); // 半分は、主人公を狙ってくる
+  mesh.scale.setScalar(big ? 3.8 : 2.3);
+  mesh.position.set(-boss.side * (HALF_W + 0.3), -9, THREE.MathUtils.clamp(z, -HALF_D + 1, NEAR_Z - 1));
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(r, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.03; shadow.visible = false;
+  scene.add(mesh, shadow);
+  junks.push({ mesh, shadow, r, side: boss.side, z: mesh.position.z, y, size: mesh.scale.x, state: 'rise', t: 0, stop: s.stop, v: 0, max: s.speed * (0.9 + Math.random() * 0.2), spin: randomSpin(5) });
+}
+function removeJunk(i) { scene.remove(junks[i].mesh, junks[i].shadow); junks[i].shadow.material.dispose(); junks[i].shadow.geometry.dispose(); junks.splice(i, 1); }
+function breakJunk(i) {
+  const p = junks[i].mesh.position;
+  spawnDebris(p, 0xb9c2d0, 10, 7, { size: 1.2 }); spawnRing(p, 0xffffff, 2);
+  playSe('parry', { vol: 0.6, rate: 1.2 });
+  removeJunk(i);
+}
+function updateJunks(dt) {
+  const mouth = bossMouth();
+  for (let i = junks.length - 1; i >= 0; i--) {
+    const j = junks[i], p = j.mesh.position;
+    j.t += dt;
+    const turn = j.state === 'stop' ? 0.35 : 1; // 止まっている間は、ゆっくり回る
+    j.mesh.rotation.x += j.spin.x * turn * dt; j.mesh.rotation.y += j.spin.y * turn * dt; j.mesh.rotation.z += j.spin.z * turn * dt;
+    if (j.state === 'rise') {
+      const k = Math.min(1, j.t / JUNK_RISE);
+      p.y = THREE.MathUtils.lerp(-9, j.y, 1 - (1 - k) ** 3);
+      if (k >= 1) { j.state = 'stop'; j.t = 0; }
+      continue;
+    }
+    if (j.state === 'fall') { p.y -= 14 * dt * (0.3 + j.t); j.shadow.visible = false; if (p.y < -25) removeJunk(i); continue; }
+    if (j.state === 'stop') { // 一旦止まる。突っ込む直前に、ぐっと後ろへ下がって力をためる
+      const pull = smooth01((j.t - j.stop + 0.25) / 0.25);
+      p.y = j.y + Math.sin(j.t * 9) * 0.1; p.x = -j.side * (HALF_W + 0.3 + pull * 0.9);
+      if (j.t >= j.stop) { j.state = 'go'; playSe('throw', { vol: 0.4, rate: 1.25 }); }
+    } else {
+      j.v += (j.max - j.v) * (1 - Math.exp(-7 * dt));
+      const far = Math.max(0, j.side * p.x - HALF_W) / Math.max(1, j.side * mouth.x - HALF_W); // 甲板を過ぎてから口の奥まで（0 → 1）
+      p.x += j.side * j.v * (1 + far) * dt;
+      p.z = THREE.MathUtils.lerp(j.z, mouth.z, Math.min(1, far) ** 1.5); p.y = THREE.MathUtils.lerp(j.y, mouth.y, Math.min(1, far) ** 1.5);
+      j.mesh.scale.setScalar(j.size * (1 - 0.8 * Math.min(1, far)));
+      if (far >= 1) { removeJunk(i); continue; }
+    }
+    j.shadow.position.x = p.x; j.shadow.position.z = p.z; j.shadow.visible = Math.abs(p.x) < HALF_W;
+    if (calming && Math.abs(p.x) < HALF_W + 1 && inShoutDome(p)) { breakJunk(i); continue; }       // 叫びでも壊せる（その間は動けない）
+    if (j.state !== 'go' || boss.sw || boss.safe > 0 || Math.hypot(p.x - player.position.x, p.z - player.position.z) > j.r + 0.45 || player.position.y > 1.6) continue;
+    if (formed()) { breakJunk(i); shake = Math.max(shake, 0.12); continue; }                         // 変身していれば平気
+    if (ragdoll) continue;
+    launchPlayer(new THREE.Vector3(j.side, 0, (Math.random() - 0.5) * 0.6).normalize(), j.r > 2 ? 9 : 6.5, 5, 0.7, true); // 口の方へ飛ばされる
+    boss.safe = 0.3;
+  }
+}
+
+// --- 飲み込まれる → 真っ暗 → 背中の潮吹きから吐き出されて、甲板に戻る（吸い込みは、それでおしまい）
+const SW = { pull: 0.75, dark: 1.9, fly: 1.15 }; // 口へ飛んでいく秒数、明るくなる時刻、甲板まで飛ぶ秒数
+function swallow() {
+  dropHeld(); stopAiming(); calming = false; if (fainted) wakeUp();
+  boss.sw = { t: 0, from: player.position.clone(), side: boss.side, gulp: false, out: false };
+  ragdoll = { boss: true, lying: 0, lieTime: 0 }; // 操作できないようにする
+}
+function bossMouth() { // 口の奥の、世界での場所
+  return boss.whale.group.localToWorld(boss.whale.hinge.clone().add(new THREE.Vector3(-1.5, -0.9, 0)));
+}
+const bossHole = () => boss.whale.group.localToWorld(boss.whale.blowhole.clone()); // 潮吹きの穴の、世界での場所
+function updateSwallow(dt) {
+  const w = boss.sw;
+  w.t += dt;
+  if (w.t < SW.pull + 0.1) {
+    const k = Math.min(1, w.t / SW.pull);
+    player.position.lerpVectors(w.from, bossMouth(), k * k);
+    player.position.y += Math.sin(k * Math.PI) * 2;
+    player.rotation.set(w.t * 9, 0, w.t * 13);
+    player.scale.setScalar(1 - 0.75 * k);
+  }
+  if (!w.gulp && w.t >= SW.pull) { w.gulp = true; player.visible = false; playSe('gulp'); }
+  document.getElementById('bossDark').style.opacity = smooth01((w.t - SW.pull * 0.75) / 0.3) * (1 - smooth01((w.t - SW.dark) / 0.3));
+  if (!w.out && w.t >= SW.dark) {
+    w.out = true;
+    for (let i = junks.length - 1; i >= 0; i--) removeJunk(i); // 暗い間に、デブリは片づける
+    w.hole = bossHole();
+    w.to = new THREE.Vector3(-w.side * 3, 0, DECK_Z + (Math.random() - 0.5) * 6); // 口から遠い方へ落とす
+    player.visible = true; player.scale.setScalar(1);
+    playSe('spout'); playSe('throw', { rate: 0.8 });
+    for (let i = 0; i < 26; i++) { // 潮
+      const m = new THREE.Mesh(dropGeo, dropMat);
+      m.position.copy(w.hole); m.visible = false; scene.add(m);
+      boss.drops.push({ mesh: m, from: w.hole.clone(), to: w.to.clone().add(new THREE.Vector3((Math.random() - 0.5) * 9, 0, (Math.random() - 0.5) * 9)), t: -i * 0.022, size: 0.5 + Math.random() * 0.9, high: 5 + Math.random() * 5 });
+    }
+  }
+  if (!w.out) return;
+  const k = Math.min(1, (w.t - SW.dark) / SW.fly);
+  player.position.lerpVectors(w.hole, w.to, k);
+  player.position.y += Math.sin(k * Math.PI) * 6;
+  player.rotation.set(k * Math.PI * 4, 0, 0);
+  if (k < 1) return;
+  player.position.copy(w.to);
+  player.rotation.set(0, Math.atan2(-facing.x, -facing.z), 0);
+  boss.sw = null; ragdoll = null; boss.safe = 1.6; // 戻ってすぐは当たらない
+  spawnRing(w.to, 0x9fe8ff, 4);
+  hitHull(w.to);
+  bossPhase('turn');
+}
+const dropGeo = new THREE.SphereGeometry(0.34, 10, 8), dropMat = new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.75 });
+function updateDrops(dt) {
+  for (let i = boss.drops.length - 1; i >= 0; i--) {
+    const d = boss.drops[i];
+    d.t += dt / (d.sec ?? SW.fly);
+    d.mesh.visible = d.t > 0;
+    d.mesh.position.lerpVectors(d.from, d.to, Math.max(0, d.t)); d.mesh.position.y += Math.sin(Math.min(1, Math.max(0, d.t)) * Math.PI) * d.high;
+    d.mesh.scale.setScalar(d.size * Math.min(1, (1 - d.t) * 5 + 0.2));
+    if (d.t >= 1) { scene.remove(d.mesh); boss.drops.splice(i, 1); }
+  }
+}
+
+// --- 潮ビーム：撃つ所にだけ、その太さの分の雨がザーッと降る（予告。床も濡れる）→ 潮吹きの穴から、甲板スレスレを横に撃ち抜く
+const beamParts = {};
+function makeBeamParts() {
+  const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+  const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  { // 湿った床：ふちがでこぼこの、濃い色のしみ。ところどころ、水が光る
+    const [c, g] = canvas(1024, 512);
+    g.filter = 'blur(5px)'; g.fillStyle = 'rgba(6,20,44,.74)';
+    g.beginPath(); g.moveTo(-40, 60); // 継ぎ目が出ないように、左右は外まで塗る
+    const wave = (x, a) => 22 * Math.sin(x / 41 + a) + 13 * Math.sin(x / 17 + a * 3) + 8 * Math.sin(x / 9 + a * 5);
+    for (let x = -40; x <= 1064; x += 8) g.lineTo(x, 52 + wave(x, 1));
+    for (let x = 1064; x >= -40; x -= 8) g.lineTo(x, 460 + wave(x, 4));
+    g.fill();
+    g.filter = 'blur(2px)';
+    for (let i = 0; i < 46; i++) { // 水の照り返し
+      const x = Math.random() * 1024, y = 100 + Math.random() * 312, w = 20 + Math.random() * 70;
+      g.strokeStyle = `rgba(150,215,255,${0.25 + Math.random() * 0.4})`; g.lineWidth = 2 + Math.random() * 4; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - 8, x + w, y); g.stroke();
+    }
+    beamParts.wet = tex(c);
+  }
+  { // 水の流れ：長さの向きに、白いすじ
+    const [c, g] = canvas(512, 256);
+    g.fillStyle = '#5cc4f2'; g.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 150; i++) {
+      const x = Math.random() * 512, y = Math.random() * 256, w = 60 + Math.random() * 220, h = 2 + Math.random() * 7;
+      g.fillStyle = Math.random() < 0.65 ? `rgba(235,250,255,${0.3 + Math.random() * 0.6})` : 'rgba(38,120,200,.45)';
+      for (const dx of [0, -512]) { g.beginPath(); g.ellipse(x + dx + w / 2, y, w / 2, h / 2, 0, 0, Math.PI * 2); g.fill(); }
+    }
+    beamParts.flow = tex(c); beamParts.flow.wrapS = beamParts.flow.wrapT = THREE.RepeatWrapping;
+  }
+  // ビームの形：穴の所は細くて、甲板に届くまでに決まった太さになる（長さ1、太さ1で作って、使う時にのばす）
+  const points = [[0, 0.16], [0.05, 0.42], [0.1, 0.68], [0.16, 0.89], [0.24, 1], [0.6, 1.04], [1, 1.1]].map(([y, r]) => new THREE.Vector2(r, y));
+  beamParts.geo = new THREE.LatheGeometry(new THREE.SplineCurve(points).getPoints(40), 40).rotateZ(-Math.PI / 2); // 長さは +x 向き
+  const uv = beamParts.geo.attributes.uv, at = beamParts.geo.attributes.position;
+  for (let i = 0; i < uv.count; i++) { const around = uv.getX(i); uv.setXY(i, at.getX(i) * 4, around * 3); }
+}
+const rainGeo = new THREE.BoxGeometry(0.06, 1.5, 0.06), RAIN_HIGH = 9;
+const SPOUT_LEN = 125, RAIN_TIME = 1.1; // ビームの長さと、予告の雨が降る秒数
+function planBeams() { // どこに、どの太さで撃つかを決める。必ず、よける場所を残す
+  const s = BOSS_BEAM[boss.cycle], min = -HALF_D, max = NEAR_Z;
+  for (let n = 0; n < 200; n++) {
+    const list = Array.from({ length: s.lanes }, () => ({ w: THREE.MathUtils.lerp(...s.width, Math.random()), z: 0 }));
+    list.forEach((b, i) => { b.z = THREE.MathUtils.clamp(!i ? player.position.z + (Math.random() - 0.5) * b.w * 0.6 : min + Math.random() * (max - min), min + b.w / 2 - 0.5, max - b.w / 2 + 0.5); }); // 1本目は、主人公のいる所
+    const sorted = [...list].sort((a, b) => a.z - b.z);
+    let at = min, room = 0, near = 99, ok = true;
+    for (const b of [...sorted, { z: max, w: 0 }]) {
+      const gap = b.z - b.w / 2 - at;
+      if (b.w && at > min && gap < 0.3) ok = false; // 重ならない
+      if (gap >= 2.6) { room++; near = Math.min(near, Math.max(0, at + 1 - player.position.z, player.position.z - (b.z - b.w / 2 - 1))); }
+      at = b.z + b.w / 2;
+    }
+    if (ok && room && near < 7) return list; // 歩いて間に合う所に、すき間がある
+  }
+  return [{ w: 6, z: THREE.MathUtils.clamp(player.position.z, min + 3, max - 3) }];
+}
+function spawnBeams() {
+  const s = BOSS_BEAM[boss.cycle];
+  planBeams().forEach(({ w, z }, i) => {
+    const map = beamParts.wet.clone(); map.offset.x = Math.random(); map.wrapS = THREE.MirroredRepeatWrapping; map.needsUpdate = true;
+    const z0 = Math.max(z - w * 0.61, -HALF_D + 0.1), z1 = Math.min(z + w * 0.61, NEAR_Z - 0.1); // 甲板からはみ出さない
+    const wet = new THREE.Mesh(new THREE.PlaneGeometry(HALF_W * 2 - 0.4, z1 - z0), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false }));
+    wet.rotation.x = -Math.PI / 2; wet.position.set(0, 0.025 + i * 0.004, (z0 + z1) / 2);
+    const rain = new THREE.InstancedMesh(rainGeo, new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0, depthWrite: false }), Math.round(45 * w));
+    rain.frustumCulled = false;
+    rain.userData.list = Array.from({ length: rain.count }, () => [(Math.random() - 0.5) * HALF_W * 2, Math.random() * RAIN_HIGH, z + (Math.random() - 0.5) * w]);
+    scene.add(wet, rain);
+    boss.beams.push({ w, z, wet, rain, t: 0, warn: s.warn + i * BEAM_STEP, side: boss.side, mesh: null, bit: 0, drip: 0 });
+  });
+  playSe('rain');
+}
+// ビームに当たった → 画面の外まで吹き飛ばされる → そこでクジラがパクッとキャッチ → 潮吹きで、甲板の真ん中へ戻ってくる
+const TOSS = { away: 0.6, back: 1.5, fly: 1.25, x: 46 }; // 吹き飛ぶ秒数、潮吹きで打ち上げられる時刻、戻ってくる秒数、キャッチされる場所（甲板の真ん中からの距離）
+function tossPlayer(s) {
+  dropHeld(); stopAiming(); calming = false; if (fainted) wakeUp();
+  ragdoll = { boss: true, lying: 0, lieTime: 0 };
+  boss.toss = { t: 0, s, from: player.position.clone(), caught: false, out: false };
+  shake = 0.35;
+  playSe('hit'); playSe('ouch', { rate: 0.6 });
+}
+function updateToss(dt) {
+  const w = boss.toss, far = new THREE.Vector3(w.s * TOSS.x, 2, w.from.z);
+  w.t += dt;
+  if (w.t < TOSS.away) {
+    const k = w.t / TOSS.away;
+    player.position.lerpVectors(w.from, far, k ** 1.3);
+    player.position.y += 1 + Math.sin(k * Math.PI) * 3;
+    player.rotation.set(w.t * 16, 0, w.t * 11);
+    return;
+  }
+  if (!w.caught) { w.caught = true; player.visible = false; playSe('gulp', { delay: 0.1 }); }
+  if (w.t < TOSS.back) return;
+  const to = new THREE.Vector3(0, 0, DECK_Z), from = far.setZ(DECK_Z);
+  if (!w.out) {
+    w.out = true; player.visible = true;
+    playSe('spout', { vol: 1.2 }); playSe('throw', { rate: 0.8 });
+  }
+  const k = Math.min(1, (w.t - TOSS.back) / TOSS.fly), arc = u => from.clone().lerp(to, u).setY(2 * (1 - u) + Math.sin(u * Math.PI) * 9);
+  player.position.copy(arc(k));
+  player.rotation.set(0, 0, k * Math.PI * 4);
+  for (let i = 0; i < 2 && k < 0.95; i++) { // 潮の尾を引いて飛んでくる
+    const p = arc(Math.max(0, k - Math.random() * 0.12)).add(new THREE.Vector3((Math.random() - 0.5) * 1.6, Math.random() - 0.5, (Math.random() - 0.5) * 1.6));
+    splash(p, p.clone().add(new THREE.Vector3(-w.s * (1 + Math.random() * 2), -2.5, (Math.random() - 0.5) * 2)), 0.5, 0.6 + Math.random() * 0.9, 0.5);
+  }
+  if (k < 1) return;
+  player.position.copy(to);
+  player.rotation.set(0, Math.atan2(-facing.x, -facing.z), 0);
+  for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, r = 2 + Math.random() * 3; splash(to.clone().setY(0.2), to.clone().add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)), 1 + Math.random() * 2, 0.4 + Math.random() * 0.6, 0.5); } // バシャッ
+  boss.toss = null; ragdoll = null; boss.safe = 1.6; // 戻ってすぐは当たらない
+  boss.wait = Math.max(boss.wait, 0.5);
+  spawnRing(to, 0x9fe8ff, 4);
+  hitHull(to);
+}
+function dropBeam(o) { scene.remove(o.wet, o.rain); o.rain.material.dispose(); o.rain.dispose(); o.wet.material.map.dispose(); o.wet.material.dispose(); o.wet.geometry.dispose(); if (o.mesh) { scene.remove(o.mesh); for (const m of o.mesh.children) { m.material.map.dispose(); m.material.dispose(); } } }
+const splash = (from, to, high, size, sec) => { const m = new THREE.Mesh(dropGeo, dropMat); m.position.copy(from); m.visible = false; scene.add(m); boss.drops.push({ mesh: m, from, to, t: 0, size, high, sec }); };
+function updateBeams(dt) {
+  const rnd = v => (Math.random() - 0.5) * v;
+  for (let i = boss.beams.length - 1; i >= 0; i--) {
+    const o = boss.beams[i], s = -o.side, r = o.w / 2; // s：ビームの飛んでいく向き
+    o.t += dt;
+    const shot = o.t - o.warn;
+    o.wet.material.opacity = smooth01(o.t / 0.45) * (1 - smooth01((shot - BEAM_HOLD) / 0.5));
+    const pour = smooth01(o.t / 0.12) * (1 - smooth01((o.t - RAIN_TIME) / 0.25)); // 急に降り出して、すぐやむ
+    o.rain.visible = pour > 0;
+    if (pour) {
+      const m = new THREE.Matrix4();
+      o.rain.material.opacity = 0.75 * pour;
+      o.rain.userData.list.forEach((d, n) => { d[1] -= 42 * dt; if (d[1] < 0) d[1] += RAIN_HIGH; o.rain.setMatrixAt(n, m.makeTranslation(d[0], d[1] + 0.75, d[2])); });
+      o.rain.instanceMatrix.needsUpdate = true;
+    }
+    if (shot < 0) { // 雨粒が床ではねる
+      if (pour > 0.5 && (o.drip -= dt) <= 0) { o.drip = 0.1 / o.w; const from = new THREE.Vector3(rnd(HALF_W * 1.9), 0.1, o.z + rnd(o.w)); splash(from, from.clone().add(new THREE.Vector3(rnd(1), 0, rnd(1))), 0.6, 0.28, 0.25); }
+      continue;
+    }
+    if (!o.mesh) { // 発射！
+      o.mesh = new THREE.Group();
+      [[1, 0.62], [0.6, 0.85]].forEach(([k, opacity]) => { // 外側のしぶきと、中の芯
+        const map = beamParts.flow.clone(); map.needsUpdate = true;
+        const m = new THREE.Mesh(beamParts.geo, new THREE.MeshBasicMaterial({ map, color: k < 1 ? 0xffffff : 0xc8ecff, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }));
+        m.scale.set(1, k, k); m.frustumCulled = false; o.mesh.add(m);
+      });
+      scene.add(o.mesh);
+      playSe('spout', { rate: 1.2 - 0.045 * o.w, vol: 0.7 + 0.04 * o.w });
+      shake = Math.max(shake, 0.06 + 0.02 * o.w);
+    }
+    const hole = bossHole(), grow = Math.min(1, shot / 0.14), end = 1 - smooth01((shot - BEAM_HOLD) / 0.28), fat = r * end * (1 + 0.04 * Math.sin(shot * 50)), tall = Math.min(r, 1.5 + r * 0.25); // tall：高さの半分。太いビームは平たくして、甲板をかすめる形にする
+    o.mesh.position.set(hole.x, tall * 0.92 + 0.1, o.z);
+    o.mesh.scale.set(s * SPOUT_LEN * grow, Math.max(0.001, fat * tall / r), Math.max(0.001, fat));
+    o.mesh.children.forEach((m, n) => { m.material.map.offset.x -= dt * (n ? 5 : 3.6); });
+    if (shot < BEAM_HOLD) {
+      if (shot < BEAM_HOLD - 0.25 && (o.bit -= dt) <= 0) { // ビームに混ざったデブリ（画面のすぐ外から出す）
+        o.bit = 0.45 / o.w;
+        const m = randomJunk(); m.scale.setScalar(1.6 + Math.random() * 1.4);
+        m.position.set(-s * 34, tall, o.z); m.rotation.set(rnd(6), rnd(6), rnd(6)); scene.add(m);
+        boss.bits.push({ mesh: m, y: tall * 1.9 + 0.3, z: o.z, dy: rnd(tall * 0.4), // 水の上のほうに浮かせて、上からのカメラでも見えるようにする
+          dz: rnd(r * 1.4), v: s * (70 + Math.random() * 25), spin: randomSpin(20) });
+      }
+      for (const e of [-1, 1]) { // 甲板のふちに散るしぶき
+        const from = new THREE.Vector3(rnd(HALF_W * 2), 0.2, o.z + e * r * 0.85);
+        splash(from, from.clone().add(new THREE.Vector3(s * (4 + Math.random() * 5), 0, e * (0.6 + Math.random() * 1.6))), 0.8 + Math.random() * 1.6, 0.25 + Math.random() * 0.5, 0.4);
+      }
+      if (shot > 0.05 && boss.safe <= 0 && !ragdoll && Math.abs(player.position.z - o.z) < r + 0.15) {
+        tossPlayer(s);
+      }
+    } else if (shot > BEAM_HOLD + 0.5) { dropBeam(o); boss.beams.splice(i, 1); }
+  }
+  for (let i = boss.bits.length - 1; i >= 0; i--) {
+    const d = boss.bits[i];
+    d.mesh.position.x += d.v * dt;
+    d.mesh.position.y = d.y + d.dy; d.mesh.position.z = d.z + d.dz;
+    d.mesh.rotation.x += d.spin.x * dt; d.mesh.rotation.y += d.spin.y * dt; d.mesh.rotation.z += d.spin.z * dt;
+    if (Math.abs(d.mesh.position.x) > 70) { scene.remove(d.mesh); boss.bits.splice(i, 1); }
+  }
+}
+
+function poseBoss(time, dt = 0) { // クジラの場所と向き
+  const { group, hinge, blowhole } = boss.whale, s = boss.side, S = BOSS_SCALE;
+  group.visible = !boss.back; // 潮ビームの間は、画面の外にいて見えない
+  if (opening || countdown > 0) { // 始まりの演出では、船の前をゆうゆうと泳いでいる
+    group.rotation.set(0.12, 0, 0);
+    group.position.set(6 - (opening ? opening.t : 8) * 3, 24 + Math.sin(time * 0.6) * 3, -175);
+    return;
+  }
+  const away = 1 - boss.along;
+  if (!boss.back) { // 吸い込み：口を、まっすぐ船へ向ける
+    const shut = (1 - boss.whale.open()) * boss.along; // 口を閉じると鼻先が甲板に届いてしまうので、その分だけ下がる
+    group.rotation.set(0, s > 0 ? 0 : Math.PI, BOSS_CAM.nod * boss.whale.open());
+    const at = new THREE.Vector3(s * (HALF_W + BOSS_CAM.gap + 6.6 * S + away * 150 + shut * 16), BOSS_CAM.high - shut * 4 + Math.sin(time * 0.9) * 0.6 - away * 12, DECK_Z + Math.sin(time * 0.7) * 0.8); // 口の端の場所
+    group.position.copy(at).sub(hinge.clone().multiplyScalar(S).applyQuaternion(group.quaternion));
+    return;
+  }
+  // 潮ビーム：体を横に倒して、潮吹きの穴を船へ向ける。撃つ所に合わせて、前後に動く
+  group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-s, 0, 0), new THREE.Vector3(0, -s, 0)));
+  const next = boss.beams.filter(o => o.t - o.warn < BEAM_HOLD * 0.9).sort((a, b) => a.t - a.warn - b.t + b.warn).at(-1); // 次に撃つもの
+  if (next) { const k = 1 - Math.exp(-(next.t > next.warn ? 30 : 9) * dt); boss.aimZ += (next.z - boss.aimZ) * k; boss.aimY += (next.w / 2 - boss.aimY) * k; }
+  const kick = Math.max(0, ...boss.beams.map(o => { const u = o.t - o.warn; return u > 0 && u < BEAM_HOLD ? Math.exp(-u * 5) : 0; })); // 撃った反動
+  const at = new THREE.Vector3(s * (HALF_W + 45 + kick * 2), boss.aimY + Math.sin(time * 0.9) * 0.3, boss.aimZ);
+  group.position.copy(at).sub(blowhole.clone().multiplyScalar(S).applyQuaternion(group.quaternion));
+}
+function bossLeave(dt) { // 船が壊れてしまったら、クジラはしょんぼり離れていく
+  boss.along = Math.max(0, boss.along - dt / 2.5); boss.whale.setOpen(Math.max(0, boss.whale.open() - dt * 2));
+  boss.wind.visible = false; for (const j of junks) j.shadow.visible = false;
+  for (const o of boss.beams) dropBeam(o);
+  for (const d of boss.bits) scene.remove(d.mesh);
+  boss.beams.length = boss.bits.length = 0;
+  updateDrops(dt);
+  poseBoss(performance.now() / 1000, dt); boss.whale.tick(performance.now() / 1000);
+}
+function bossCamera(pos, look) { // 見下ろしのカメラ（pos・look）を、ボス戦用にする。吸い込みの時は、主人公の後ろから口を正面に見る
+  const b = boss, s = b.side, k = smooth01(b.front);
+  pos.sub(look).multiplyScalar(BOSS_CAM.back).add(look);
+  if (!k) return;
+  const wide = Math.max(1, 1.5 / camera.aspect), z = DECK_Z + (player.visible && !b.sw ? player.position.z - DECK_Z : 0) * 0.3; // 細い画面では、少し離れる
+  b.followZ = THREE.MathUtils.lerp(b.followZ ?? z, z, 0.08);
+  pos.lerp(new THREE.Vector3(s * (HALF_W * -1 + (BOSS_CAM.pos[0] + HALF_W) * wide), BOSS_CAM.pos[1] * wide, b.followZ), k);
+  look.lerp(new THREE.Vector3(s * BOSS_CAM.look[0], BOSS_CAM.look[1], THREE.MathUtils.lerp(DECK_Z, b.followZ, 0.6)), k);
+}
+function updateBoss(dt) {
+  if (!boss) return;
+  const b = boss, time = performance.now() / 1000, s = BOSS_SUCK[b.cycle];
+  b.safe = Math.max(0, b.safe - dt);
+  if (dt) {
+    if (b.phase === 'enter' && !b.t) bossSay('クジラの吸い込み！', '手前へ走れ！後ろから来るデブリもよけろ！');
+    if (b.phase === 'turn' && b.t < 1 && b.t + dt >= 1) bossSay('潮ビーム！', '雨が降った所から離れろ！');
+    if (!b.sw) b.t += dt; // 飲み込まれている間は、クジラも待っていてくれる
+    if (b.phase === 'enter' && b.t >= 2.8) bossPhase('suck');
+    else if (b.phase === 'suck' && b.t >= s.time) bossPhase('turn');
+    else if (b.phase === 'turn' && b.t >= 2.8) bossPhase('beam');
+    else if (b.phase === 'beam' && !b.beams.length && !b.toss && (b.wait -= dt) <= 0) {
+      if (b.shots >= BOSS_BEAM[b.cycle].count) bossPhase('leave');
+      else { b.shots++; b.wait = 0.25; spawnBeams(); }
+    } else if (b.phase === 'leave' && b.t >= 1.8) { b.cycle = (b.cycle + 1) % BOSS_SUCK.length; bossPhase('enter'); } // 続きができるまでは、ここまでを強くしながらくり返す
+  }
+  const sucking = b.phase === 'suck', t = b.t;
+  if (b.phase === 'turn' && t > 1.15) b.back = true;
+  b.along = b.phase === 'enter' ? smooth01(t / 2.2) : sucking || b.phase === 'beam' ? 1 : b.phase === 'turn' ? (b.back ? smooth01((t - 1.15) / 1.4) : 1 - smooth01(t / 1.1)) : 1 - smooth01(t / 1.6);
+  const want = b.sw && b.sw.t > SW.pull * 0.8 ? 0 : sucking || (b.phase === 'enter' && t > 1.5) ? 1 : 0; // 飲み込んだ時は、口を閉じる
+  const speed = b.sw ? 11 : 3.2, gape = b.whale.open() + (want - b.whale.open()) * (1 - Math.exp(-speed * dt));
+  b.whale.setOpen(Math.abs(want - gape) < 0.002 ? want : gape);
+  b.power += ((sucking && !b.sw ? 1 : 0) - b.power) * (1 - Math.exp(-2.5 * dt));
+  b.front = THREE.MathUtils.clamp(b.front + (b.phase === 'enter' || sucking || (b.phase === 'turn' && t < 0.4) ? dt : -dt) / 1.3, 0, 1); // 0 = 見下ろし、1 = 口が正面
+  poseBoss(time, dt);
+  b.whale.tick(time);
+  loopSe('suck', b.power > 0.03 && dt > 0, b.power);
+
+  // 風
+  const wind = b.wind, m = new THREE.Matrix4();
+  wind.visible = b.power > 0.02;
+  if (wind.visible) {
+    wind.material.opacity = 0.34 * b.power;
+    const mouth = bossMouth();
+    wind.userData.list.forEach((w, i) => {
+      w.x += w.speed * dt;
+      if (w.x > 42) w.x -= 62;
+      const near = Math.max(0, w.x - 8) / 34;
+      wind.setMatrixAt(i, m.makeScale(w.len, 1, 1).setPosition(w.x * b.side, THREE.MathUtils.lerp(w.y, mouth.y, near), THREE.MathUtils.lerp(w.z, mouth.z, near)));
+    });
+    wind.instanceMatrix.needsUpdate = true;
+  }
+
+  if (sucking && t > 1.6 && !b.pad.want && !b.pad.taken) b.pad.want = true; // 変身の台座は、吸い込みが始まって少ししてから出てくる
+  updateRisePad(b.pad, dt);
+  if (sucking && !b.sw && (b.junkTimer -= dt) <= 0 && s.time - t > 2) { b.junkTimer = s.every * (0.75 + Math.random() * 0.5); spawnJunk(s); }
+  updateJunks(dt);
+  updateBeams(dt);
+  updateDrops(dt);
+  if (b.toss) { updateToss(dt); return; }
+  if (b.sw) { updateSwallow(dt); return; }
+  // 吸い込み：口の方へじわじわ引っぱられる。モアイは重いので平気
+  if (b.power > 0.05 && !(buffs.speed > 0)) {
+    const pull = s.pull * b.power * (1 + 0.15 * Math.sin(time * 2.1));
+    if (ragdoll && !ragdoll.lying) ragdoll.vel.x += b.side * pull * 3 * dt;
+    else player.position.x += b.side * pull * dt;
+    if (sucking && b.side * player.position.x >= HALF_W - 0.75) swallow();
+  }
+}
+
+// =====================================================
+// ステージ3：資源集め
+//   叫んで隕石を壊す   → 中から資源が飛び散る。飛んでいる船に前から向かってくるので、遠くで（早く）壊すほど多い（CONFIG.oreDrop）
+//   壊せなかった隕石   → そのまま後ろへ通り過ぎる（資源は出ない）。ぶつかると吹っ飛ばされる
+//   散らばった資源に触る → マシーンに吸い込まれて溜まる
+//   時間切れ           → ノルマに届いていればクリア。足りなければ失敗
+//   スタッフクレジットの板8枚は、最初から遠心分離機に刺さっている（飾り）
+//   変身は、甲板にある2つの台座（モアイとゴリラ。板を投げないので、マシンはなし）のアイテムに触る（取ったアイテムは CONFIG.padTime 秒で復活する）
+// =====================================================
+const mine = { got: 0, stable: false, pile: [] }; // pile：ガチャガチャの玉に溜まった資源
 const oreGeo = new THREE.OctahedronGeometry(0.26), oreMat = new THREE.MeshStandardMaterial({ color: 0x59e6ff, emissive: 0x1292b8, flatShading: true });
 function addOre(mesh) { // 隕石の表面から、水色の資源がのぞく
   for (const [x, y, z] of [[0.45, 0.35, 0.2], [-0.4, 0.15, 0.42], [0.05, 0.5, -0.4], [-0.2, -0.45, -0.35], [0.3, -0.35, 0.45]]) {
@@ -2789,38 +3653,109 @@ function addOre(mesh) { // 隕石の表面から、水色の資源がのぞく
     mesh.add(o);
   }
 }
-// エネルギー安定装置（板をはめる所のまわり）
+// 小隕石格納マシーン：上がガムのガチャガチャ（取った隕石が玉の中に溜まる）、下が遠心分離機（板が試験管のように刺さる）
 const device = new THREE.Group();
-const deviceCoreMat = new THREE.MeshStandardMaterial({ color: 0xff3d2e, emissive: 0xff3d2e, emissiveIntensity: 0.8 }), deviceCores = [];
-let deviceSign;
+const deviceCoreMat = new THREE.MeshStandardMaterial({ color: 0xff3d2e, emissive: 0xff3d2e, emissiveIntensity: 0.8 }), deviceCores = []; // 赤 = 不安定、緑 = 安定
+const rotor = new THREE.Group(), gachaLid = new THREE.Group(), gachaKnob = new THREE.Group(), gachaHorn = new THREE.Group(); // 回る所、玉のふた、ガチャのつまみ、吸い込み口
+const ROTOR_Y = 1.25, ROTOR_R = 1.75, ROTOR_TILT = 0.6, GLOBE_Y = 6.75, GLOBE_R = 3.5, LID_Y = GLOBE_Y + 3.28;
+// 隕石を吸い上げる管の通り道：甲板の吸い込み口 → 板の外側を上へ → 玉の下のほうへ
+const suckPath = new THREE.CatmullRomCurve3([[0, 1.05, -4.6], [0, 1.1, -4.25], [0, 1.9, -3.95], [0, 3.2, -3.95], [0, 4.3, -3.4], [0, 4.9, -2.4]].map(v => new THREE.Vector3(...v)));
+const ROTOR_ORDER = [0, 4, 2, 6, 1, 5, 3, 7]; // どの板をどの穴に刺すか
+const rotorSlots = []; // 穴ごとの { pos, quat }（rotor から見た、刺さった板の真ん中と向き）
 {
-  const metal = new THREE.MeshStandardMaterial({ color: 0x4a5670, roughness: 0.5, metalness: 0.4 }), dark = new THREE.MeshStandardMaterial({ color: 0x1b2136 });
-  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; device.add(o); return o; };
-  add(new THREE.BoxGeometry(12.4, 2, 0.25), dark, 0, 1, -0.55);
-  for (const s of [-1, 1]) {
-    add(new THREE.BoxGeometry(0.9, 2.2, 1.3), metal, s * 6.4, 1.1, -0.1);
-    add(new THREE.CylinderGeometry(0.5, 0.62, 0.3, 20), dark, s * 6.4, 2.3, -0.1);
-    deviceCores.push(add(new THREE.SphereGeometry(0.55, 24, 16), deviceCoreMat, s * 6.4, 2.85, -0.1)); // 赤 = 不安定、緑 = 安定
+  const mat = (color, o) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, ...o });
+  const metal = mat(0xaeb9cc, { metalness: 0.35 }), dark = mat(0x1b2136), body = mat(0xe8ecf2), red = mat(0xe5262b, { roughness: 0.35 }), blue = mat(0x3f7fd0, { metalness: 0.2 });
+  const put = (to, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; to.add(o); return o; };
+  const add = (...a) => put(device, ...a);
+  // 遠心分離機
+  add(new THREE.CylinderGeometry(2.75, 2.95, 0.95, 48), body, 0, 0.55, 0);
+  add(new THREE.CylinderGeometry(3.02, 3.1, 0.2, 48), dark, 0, 0.1, 0);
+  add(new THREE.TorusGeometry(2.72, 0.13, 12, 64), metal, 0, 1.03, 0).rotation.x = Math.PI / 2;
+  add(new THREE.CircleGeometry(2.66, 48), dark, 0, 1.04, 0).rotation.x = -Math.PI / 2;
+  add(new THREE.TorusGeometry(2.86, 0.09, 10, 64), deviceCoreMat, 0, 0.55, 0).rotation.x = Math.PI / 2; // ぐるっと一周のランプ
+  rotor.position.y = ROTOR_Y;
+  device.add(rotor);
+  put(rotor, new THREE.CylinderGeometry(2.35, 2.45, 0.2, 48), blue, 0, -0.08, 0);
+  put(rotor, new THREE.CylinderGeometry(0.75, 1.25, 0.4, 8), metal, 0, 0.15, 0);
+  for (let i = 0; i < 8; i++) {
+    const A = i / 8 * Math.PI * 2 + Math.PI / 8, out = new THREE.Vector3(Math.cos(A), 0, Math.sin(A)), up = new THREE.Vector3(0, 1, 0);
+    const axis = out.clone().multiplyScalar(Math.sin(ROTOR_TILT)).addScaledVector(up, Math.cos(ROTOR_TILT));        // 穴は、外側へかたむいている
+    const face = out.clone().multiplyScalar(-Math.cos(ROTOR_TILT)).addScaledVector(up, Math.sin(ROTOR_TILT));        // 板の文字は内側＝上から見える側
+    const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(axis, face, axis.clone().cross(face)));
+    const hole = out.clone().multiplyScalar(ROTOR_R), rim = mat(0x3ddcff, { emissive: 0x0a6a88 });
+    const tube = put(rotor, new THREE.BoxGeometry(0.55, 0.56, 1.06), rim, 0, 0, 0), inside = put(rotor, new THREE.BoxGeometry(0.56, 0.38, 0.88), dark, 0, 0, 0);
+    tube.position.copy(hole).addScaledVector(axis, 0.12); inside.position.copy(hole).addScaledVector(axis, 0.13);
+    tube.quaternion.copy(quat); inside.quaternion.copy(quat);
+    rotorSlots.push({ pos: hole.clone().addScaledVector(axis, 0.85), quat });
   }
-  const c = document.createElement('canvas');
-  c.width = 1024; c.height = 128;
-  const g = c.getContext('2d');
-  g.fillStyle = '#10162b'; g.fillRect(0, 0, 1024, 128);
-  g.fillStyle = '#7df3ff'; g.font = '900 88px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('エネルギー安定装置', 512, 68, 960);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const sign = add(new THREE.BoxGeometry(9.6, 1.2, 0.2), [metal, metal, metal, metal, new THREE.MeshBasicMaterial({ map: tex }), metal], 0, 2.3, -0.5);
-  deviceSign = sign;
-  sign.position.set(-8.6, 2.6, 0.4); sign.scale.set(0.72, 0.9, 1); sign.rotation.set(-0.6, Math.PI / 2, 0, 'YXZ'); // 船の横のカメラから読める向きで、奥に立てる
-  device.position.set(0, 0, wallZone.position.z);
+  // ガチャガチャ
+  add(new THREE.CylinderGeometry(0.5, 0.6, 1.3, 24), metal, 0, 1.9, 0);
+  add(new THREE.CylinderGeometry(1.1, 1.3, 1.05, 32), red, 0, 2.85, 0);
+  add(new THREE.CylinderGeometry(1.36, 1.36, 0.14, 32), metal, 0, 2.33, 0);
+  add(new THREE.CylinderGeometry(1.3, 1.12, 0.24, 32), metal, 0, 3.45, 0);
+  add(new THREE.BoxGeometry(0.16, 0.8, 1), metal, 1.16, 2.85, 0);
+  add(new THREE.BoxGeometry(0.1, 0.22, 0.5), dark, 1.22, 2.58, 0); // 出口
+  gachaKnob.position.set(1.26, 2.98, 0);
+  put(gachaKnob, new THREE.CylinderGeometry(0.22, 0.22, 0.1, 20), dark, 0, 0, 0).rotation.z = Math.PI / 2;
+  put(gachaKnob, new THREE.BoxGeometry(0.16, 0.12, 0.46), body, 0.08, 0, 0);
+  device.add(gachaKnob);
+  const glassMat = new THREE.ShaderMaterial({ // ガラス：ふちほど白くはっきり、真ん中は中身が見える
+    transparent: true, depthWrite: false,
+    vertexShader: 'varying vec3 vN, vV; void main() { vec4 m = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-m.xyz); gl_Position = projectionMatrix * m; }',
+    fragmentShader: `varying vec3 vN, vV; void main() { float k = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.2); gl_FragColor = vec4(mix(vec3(.45, .75, .95), vec3(.92, .98, 1.), k), .2 + .7 * k);
+      #include <colorspace_fragment>
+    }`,
+  });
+  const glass = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_R, 48, 32), glassMat);
+  const pipe = new THREE.Mesh(new THREE.TubeGeometry(suckPath, 40, 0.52, 20), glassMat);
+  pipe.renderOrder = 2;
+  device.add(pipe);
+  for (const k of [0.17, 0.5, 0.86]) { // 管の金具
+    const ring = put(device, new THREE.TorusGeometry(0.54, 0.09, 10, 28), metal, 0, 0, 0);
+    ring.position.copy(suckPath.getPointAt(k));
+    ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), suckPath.getTangentAt(k));
+  }
+  gachaHorn.position.copy(suckPath.getPointAt(0)); // ラッパの形の吸い込み口（甲板の方を向く）
+  put(gachaHorn, new THREE.CylinderGeometry(1, 0.54, 0.9, 32, 1, true), mat(0xe5262b, { roughness: 0.35, side: THREE.DoubleSide }), 0, 0, 0.3).rotation.x = Math.PI / 2;
+  put(gachaHorn, new THREE.TorusGeometry(1, 0.1, 10, 36), metal, 0, 0, 0.75);
+  gachaHorn.rotation.y = Math.PI;
+  device.add(gachaHorn);
+  glass.position.y = GLOBE_Y; glass.renderOrder = 2;
+  device.add(glass);
+  const shine = new THREE.Mesh(new THREE.TorusGeometry(GLOBE_R * 0.8, 0.1, 8, 24, 0.9), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false })); // ガラスのつや
+  shine.position.set(GLOBE_R * 0.62, GLOBE_Y + 0.15, 0); shine.rotation.set(0, Math.PI / 2, 0); shine.rotation.z = 0.4; shine.renderOrder = 3;
+  device.add(shine);
+  put(gachaLid, new THREE.CylinderGeometry(0.62, 0.86, 0.34, 32), red, 0, 0.1, 0);
+  put(gachaLid, new THREE.CylinderGeometry(0.9, 0.9, 0.1, 32), metal, 0, -0.08, 0);
+  deviceCores.push(put(gachaLid, new THREE.SphereGeometry(0.3, 24, 16), deviceCoreMat, 0, 0.45, 0));
+  gachaLid.position.y = LID_Y; gachaLid.scale.setScalar(1.6);
+  device.add(gachaLid);
+  device.position.set(0, 0.58, 14); // 甲板の外。船の背中（甲板と尾翼の間）に乗っていて、吸い込み口だけが甲板のふちに届く
   device.visible = false;
   scene.add(device);
 }
+// 玉の中で、隕石がおさまる場所（下から順に埋まる）
+const globeSpots = [];
+const gemGeo = new THREE.OctahedronGeometry(0.42).scale(0.8, 1.25, 0.8), BALL = 1.15; // 資源の結晶の形と、玉の中での大きさ
+for (let j = 0, y = -2.75; y < 2.8; y += 0.82, j++) {
+  const R = Math.sqrt(2.95 ** 2 - y * y), layer = [];
+  for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) {
+    const x = (a + (b & 1) / 2 + (j & 1) * 0.5) * 0.98, z = (b + (j & 1) * 0.33) * 0.86;
+    if (Math.hypot(x, z) < R) layer.push(new THREE.Vector3(x + Math.sin(a * 7 + b * 3 + j) * 0.1, y + Math.sin(a * 5 + b * 11) * 0.12, z));
+  }
+  globeSpots.push(...layer.sort((p, q) => Math.hypot(p.x, p.z) - Math.hypot(q.x, q.z)));
+}
+// 板を、遠心分離機の穴の今の場所に合わせる
+function slotPose(r, pos, quat) {
+  const s = rotorSlots[r.slot];
+  rotor.updateWorldMatrix(true, false);
+  pos.copy(s.pos).applyMatrix4(rotor.matrixWorld);
+  quat.copy(s.quat).premultiply(rotor.getWorldQuaternion(new THREE.Quaternion()));
+}
 // 数字や言葉が、その場所からふわっと浮かぶ
-function popText(pos, text, color) {
+function popText(pos, text, color, size = 24) {
   const p = pos.clone().setY(Math.max(1.2, pos.y)).project(camera), el = document.createElement('div');
-  el.className = 'pop'; el.textContent = text; el.style.color = color;
+  el.className = 'pop'; el.textContent = text; el.style.color = color; el.style.fontSize = size + 'px';
   el.style.left = (p.x + 1) / 2 * innerWidth + 'px'; el.style.top = (1 - p.y) / 2 * innerHeight + 'px';
   document.body.append(el);
   setTimeout(() => el.remove(), 950);
@@ -2897,68 +3832,126 @@ function setupMine() {
   document.body.classList.add('mine');
   document.body.classList.toggle('side', CONFIG.sideCam);
   device.visible = true;
-  for (const r of rolls) { r.state = 'hidden'; r.mesh.visible = false; } // 板は、隕石を壊すまで出てこない
+  for (const m of slotMarkers) m.visible = false;
+  rolls.forEach((r, i) => { // スタッフクレジットの板は、最初から遠心分離機に刺さっている
+    r.mesh.visible = i < rotorSlots.length;
+    r.state = r.mesh.visible ? 'wall' : 'hidden';
+    if (!r.mesh.visible) return;
+    r.slot = ROTOR_ORDER[i];
+    slotPose(r, r.mesh.position, r.mesh.quaternion);
+  });
+  placedCount = rotorSlots.length;
+  wallZone.visible = blastLine.visible = false; // 板を投げ入れないので、予定地も赤い線もなし
+  FRONT_Z = -HALF_D + 0.5; BACK_Z = NEAR_Z;     // 甲板の端から端まで動ける
+  player.position.z = -3;
+  streaks.visible = true;
   drawMine();
   setupPads();
 }
 function drawMine() {
-  const el = document.getElementById('mineHud'), n = wallSlots.length;
-  el.innerHTML = `資源 <b>${mine.got}</b><br>クレジット ${placedCount} / ${n}<small>${mine.stable ? '装置は安定！集め放題！' : `あと${n - placedCount}枚ないと大爆発`}</small>`;
+  const el = document.getElementById('mineHud'), n = CONFIG.mineQuota;
+  el.innerHTML = `資源 <b>${mine.got}</b> / ${n}<small>${mine.stable ? 'ノルマ達成！' : `あと${n - mine.got}個`}</small>`;
   el.classList.toggle('stable', mine.stable);
-  deviceCoreMat.color.setHSL(0.02 + 0.38 * placedCount / n, 0.95, 0.55);
+  deviceCoreMat.color.setHSL(0.02 + 0.38 * Math.min(1, mine.got / n), 0.95, 0.55);
   deviceCoreMat.emissive.copy(deviceCoreMat.color);
 }
-// 叫んで壊した隕石から、まだ出ていないクレジットの板が1枚出る
-function dropCredit(pos) {
-  const rest = rolls.slice(0, wallSlots.length).filter(r => r.state === 'hidden');
-  if (!rest.length) { popText(pos, 'もう板は入ってない！', '#dddddd'); return; }
-  const r = rest[Math.floor(Math.random() * rest.length)];
-  r.mesh.visible = true;
-  r.mesh.position.copy(pos).setY(Math.max(0.6, pos.y));
-  r.mesh.rotation.set(0, CONFIG.sideCam ? Math.PI / 2 : 0, 0); // 文字が画面から読める向き
-  tossRoll(r, new THREE.Vector3((Math.random() - 0.5) * 4, 5, (Math.random() - 0.5) * 4));
-  popText(pos, 'クレジット！', '#ffd54a');
+// 隕石が割れて、資源が甲板に飛び散る
+const ores = [], ORE_FLY = 0.6, ORE_HOP = 0.28; // 甲板まで飛ぶ秒数と、着地のあと小さくはねる秒数
+function dropOres(pos, n) {
+  popText(pos, `×${n}`, ['', '', '#ffffff', '#ffe14d', '#ffb02e', '#ff6a3d'][n], 20 + n * 9);
+  playSe('count', { rate: 0.8 + n * 0.2, inTune: true });
+  const turn = Math.random() * 6;
+  for (let i = 0; i < n; i++) {
+    const mesh = new THREE.Mesh(gemGeo, oreMat), a = turn + i / n * Math.PI * 2, far = 1.3 + Math.random() * 1.5;
+    mesh.position.copy(pos);
+    mesh.castShadow = true;
+    scene.add(mesh);
+    // 船の外で割れても、必ず甲板の上に落ちる（船が前へ進んでいるので、少し後ろへ流れる）
+    const to = new THREE.Vector3(THREE.MathUtils.clamp(pos.x + Math.cos(a) * far, -HALF_W + 1, HALF_W - 1), 0.62, THREE.MathUtils.clamp(pos.z + Math.sin(a) * far + 1.5, FRONT_Z + 0.7, BACK_Z - 1));
+    ores.push({ mesh, from: pos.clone(), to, life: CONFIG.oreLife, t: 0, ground: false });
+  }
 }
-const canTakeOre = s => !!CONFIG.mine && !ragdoll && !fainted && Math.hypot(s.mesh.position.x - player.position.x, s.mesh.position.z - player.position.z) < CONFIG.oreTouch;
-function takeOre(i) { // 隕石を丸ごと回収する
-  const pos = smalls[i].mesh.position.clone();
+function updateOres(dt) {
+  for (let i = ores.length - 1; i >= 0; i--) {
+    const o = ores[i], p = o.mesh.position;
+    o.t += dt;
+    if (!o.ground) {
+      const k = Math.min(1, o.t / ORE_FLY), hop = THREE.MathUtils.clamp((o.t - ORE_FLY) / ORE_HOP, 0, 1);
+      p.lerpVectors(o.from, o.to, k);
+      p.y += Math.sin(Math.PI * k) * 2 + Math.sin(Math.PI * hop) * 0.5;
+      o.ground = hop >= 1;
+    } else {
+      p.y = 0.62 + Math.sin((o.t - ORE_FLY - ORE_HOP) * 4) * 0.1;
+      if (!tutorial) o.life -= dt;
+    }
+    o.mesh.rotation.y += dt * (o.ground ? 2 : 9);
+    o.mesh.visible = o.life > 2 || Math.floor(o.life * 5) % 2 === 0; // 消える前に点滅
+    if (o.life <= 0) { scene.remove(o.mesh); ores.splice(i, 1); continue; }
+    if (o.t > 0.35 && p.y < 2.2 && !ragdoll && !fainted && Math.hypot(p.x - player.position.x, p.z - player.position.z) < CONFIG.oreTouch) takeOre(i);
+  }
+}
+function takeOre(i) { // 資源を1つ回収する
+  const [{ mesh: m }] = ores.splice(i, 1), pos = m.position.clone(), n = mine.pile.length;
+  m.visible = true;
   mine.got++;
-  popText(pos, '資源 +1', '#7df3ff');
-  playSe('pickup');
+  popText(pos, '+1', '#7df3ff');
   playSe('count', { rate: 2 ** ([0, 2, 4, 7, 9, 12][(mine.got - 1) % 6] / 12), inTune: true });
-  spawnRing(pos, 0x59e6ff, 2);
-  spawnDebris(pos, 0xff7043, 6, 5, { size: 0.7 });
-  // 取れた資源は、装置の左右へ飛んでいって積み上がる
-  const m = new THREE.Mesh(oreGeo, oreMat), n = mine.pile.length;
-  m.scale.set(1.5, 2.1, 1.5);
-  m.castShadow = true;
-  scene.add(m);
-  mine.pile.push({ mesh: m, from: pos, to: new THREE.Vector3((n % 2 ? 1 : -1) * (8.4 + Math.random() - 0.5), 0.35 + Math.floor(n / 14) * 0.5, wallZone.position.z + (Math.random() - 0.5) * 2.6), t: 0, lean: (Math.random() - 0.5) * 1.4 });
-  removeSmall(i);
+  spawnRing(pos, 0x59e6ff, 1.5);
+  // 取った資源は、吸い込み口から管を通って、玉の下から中へ飛びこむ
+  const spot = n < globeSpots.length ? globeSpots[n] : globeSpots[Math.floor(Math.random() * globeSpots.length)]; // いっぱいになったら、すき間に押しこむ
+  mine.pile.push({ mesh: m, from: pos, to: spot.clone().add(device.position).setY(spot.y + GLOBE_Y + device.position.y), t: 0, lean: Math.random() * 6 });
+  gachaKnob.userData.turn = (gachaKnob.userData.turn ?? 0) + Math.PI / 2;
   drawMine();
+  if (mine.got >= CONFIG.mineQuota) stabilize();
 }
 function updateMine(dt) {
   if (!CONFIG.mine) return;
+  if (!cleared) updateOres(dt);
+  const mouth = suckPath.getPointAt(0).add(device.position).add(new THREE.Vector3(0, 0, -0.9)), exit = suckPath.getPointAt(1).add(device.position);
+  let suck = 0;
   for (const o of mine.pile) {
     if (o.t >= 1) continue;
-    o.t = Math.min(1, o.t + dt / 0.7);
-    o.mesh.position.lerpVectors(o.from, o.to, o.t);
-    o.mesh.position.y += Math.sin(Math.PI * o.t) * 4;
-    o.mesh.rotation.set(0, o.t * 12, o.lean * o.t);
+    o.t = Math.min(1, o.t + dt / 1.3);
+    const fly = Math.min(1, o.t / 0.45), pipe = (o.t - 0.45) / 0.27, pop = (o.t - 0.72) / 0.28;
+    if (pop >= 0) { // 管の先から玉の中へ、ポンッと飛び出して落ちる
+      o.mesh.position.lerpVectors(exit, o.to, pop);
+      o.mesh.position.y += Math.sin(Math.PI * pop) * 1.6;
+      o.mesh.scale.setScalar(THREE.MathUtils.lerp(0.8, BALL, Math.min(1, pop * 2)));
+    } else if (pipe >= 0) { // 管の中を、するするっと上がる
+      o.mesh.position.copy(suckPath.getPointAt(Math.min(1, pipe))).add(device.position);
+      o.mesh.scale.setScalar(0.8);
+    } else { // ふわっと浮いてから、どんどん速く、吸い込み口へ引き寄せられる
+      const k = fly ** 2.4;
+      o.mesh.position.lerpVectors(o.from, mouth, k);
+      o.mesh.position.y += Math.sin(Math.PI * Math.min(1, fly)) * 0.9;
+      o.mesh.scale.setScalar(THREE.MathUtils.lerp(1, 0.8, k));
+    }
+    o.mesh.rotation.set(o.lean + (1 - o.t) * 9, o.lean * 2 + (1 - o.t) * 7, 0);
+    if (o.t > 0.2 && o.t < 0.5) suck = 1;
   }
-  const t = performance.now() / 1000, rough = mine.stable ? 0.04 : 0.1; // 不安定な間は、玉が大きく脈打つ
+  gachaHorn.userData.k = THREE.MathUtils.damp(gachaHorn.userData.k ?? 0, suck, 12, dt); // 吸っている間は、口がふくらんでブルブル震える
+  gachaHorn.scale.setScalar(1 + gachaHorn.userData.k * (0.18 + 0.05 * Math.sin(performance.now() / 16)));
+  gachaKnob.rotation.x += ((gachaKnob.userData.turn ?? 0) - gachaKnob.rotation.x) * Math.min(1, dt * 8);
+  const t = performance.now() / 1000, rough = mine.stable ? 0.04 : 0.1, full = Math.min(1, mine.got / CONFIG.mineQuota); // ノルマまでは、ランプが大きく脈打つ
   for (const c of deviceCores) c.scale.setScalar(1 + Math.sin(t * (mine.stable ? 2 : 5)) * rough);
+  // 資源が溜まるほど速く回る。ノルマまでは軸がぶれて、達成するとなめらかに高速回転する
+  rotor.userData.speed = THREE.MathUtils.damp(rotor.userData.speed ?? 0, mine.stable ? 5 : 0.3 + 1.5 * full, 1.5, dt);
+  rotor.rotation.y += rotor.userData.speed * dt;
+  const wobble = mine.stable ? 0 : 0.035 * full;
+  rotor.rotation.x = Math.sin(t * 5) * wobble; rotor.rotation.z = Math.cos(t * 5) * wobble;
+  for (const r of rolls) if (r.state === 'wall') slotPose(r, r.mesh.position, r.mesh.quaternion);
 }
-function stabilize() { // クレジットが全部そろった
+function stabilize() { // ノルマ達成
   if (mine.stable) return;
   mine.stable = true;
   drawMine();
+  if (tutorial) return;
   smallTimer = Math.min(smallTimer, 0.5);
   playSe('fanfare');
   for (const c of deviceCores) spawnRing(c.getWorldPosition(new THREE.Vector3()), 0x3ddc84, 6);
   const el = document.getElementById('countdown');
   el.style.display = 'flex';
-  el.innerHTML = '<span class="go long"><b>あとは集めろ！！</b></span>';
+  el.innerHTML = '<span class="go long"><b>ノルマ達成！！</b></span>';
   setTimeout(() => { el.style.display = 'none'; }, 900);
 }
 
@@ -2979,10 +3972,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') e.preventDefault();
   // タイトル画面中のキー
   if (titleStep === 'splash') { openTitle(); return; }
-  if (titleStep === 'title') {
-    if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) startGame();
-    return;
-  }
+  if (titleStep === 'title') return; // ステージはボタンで選ぶ（チュートリアルの終わりに連打したスペースで、本編が始まらないように）
   // 「もう1回」のあと：最初のキー入力でゲーム中の曲を流し始める
   if (stageBgmPending && !gameOver && !cleared) {
     stageBgmPending = false;
@@ -3578,6 +4568,25 @@ function makeSeWaves(SE_RATE, emit) {
   }
   out.clear = make(2, t => [[0, 523], [0.09, 659], [0.18, 784], [0.27, 1047], [0.27, 523], [0.27, 784]]
     .reduce((v, [s, f]) => { const u = t - s; return u < 0 ? v : v + (sin(TAU * f * u) + 0.4 * sin(TAU * 2 * f * u) + 0.15 * sin(TAU * 3 * f * u)) * Math.min(1, u / 0.005) * exp(-u * 2.6); }, 0));
+  { // ゴォォォ（掃除機のような、大きな口の吸い込み。前後をなめらかに重ねて、つなぎ目をなくす）
+    const d = 3, over = 0.5, low = lowpass(), r = resonator(130), r2 = resonator(320);
+    const w = make(d + over, t => { const n = noise(); return low(n, 240) * 1.6 + r(n, 330 + 60 * sin(TAU * t / d * 2)) * 0.9 + r2(n, 780 + 170 * sin(TAU * t / d)) * 0.4; }, true);
+    const n = Math.floor(d * SE_RATE), m = Math.floor(over * SE_RATE);
+    for (let i = 0; i < m; i++) { const k = i / m; w[i] = w[i] * Math.sqrt(k) + w[n + i] * Math.sqrt(1 - k); }
+    out.suck = w.slice(0, n);
+  }
+  { // ゴクン
+    const low = lowpass();
+    out.gulp = make(0.5, t => tanh((sweep(t, 260, 70, 0.16) * exp(-t * 22) + (t > 0.14 ? sweep(t - 0.14, 95, 190, 0.12) * exp(-(t - 0.14) * 15) * Math.min(1, (t - 0.14) / 0.01) : 0)) * 1.6 + low(noise(), 500) * exp(-t * 20) * 0.8));
+  }
+  { // ザーッ（一瞬の雨）
+    const a = lowpass(), b = lowpass();
+    out.rain = make(1.4, t => { const n = noise(); return (a(n, 7000) - b(n, 900)) * Math.min(1, t / 0.08, Math.max(0, (1.4 - t) / 0.45)) * (0.85 + 0.15 * noise()); });
+  }
+  { // プシューーッ
+    const a = lowpass(), b = lowpass();
+    out.spout = make(1.3, t => { const n = noise(); return (a(n, 5200 * exp(-t * 1.4) + 500) - b(n, 350)) * Math.min(1, t / 0.02) * exp(-t * 2.4) + sweep(t, 130, 50, 0.4) * exp(-t * 9) * 0.5; });
+  }
 }
 
 const se = { waves: {}, out: null, buffers: {}, last: {}, loops: {}, count: {} };
@@ -3637,8 +4646,8 @@ function prepareSe() {
   }
 }
 // 鳴らす。vol：その時だけの音量の倍率、rate：高さ（1 が普通）、delay：何秒後に鳴らすか
-// inTune：true なら高さをぶらさない（メロディの音用）、echo：エコーの強さ（0 でなし）
-function playSe(name, { vol = 1, rate = 1, delay = 0, inTune = false, echo = 0 } = {}) {
+// inTune：true なら高さをぶらさない（メロディの音用）、echo：エコーの強さ（0 でなし）、len：この秒数で消す（0 なら最後まで鳴らす）
+function playSe(name, { vol = 1, rate = 1, delay = 0, inTune = false, echo = 0, len = 0 } = {}) {
   if (!se.buffers[name] || bgm.ctx.state !== 'running') return;
   const now = bgm.ctx.currentTime;
   if (now - (se.last[name] ?? -1) < 0.05) return; // 同じ音が一度に重なってうるさくならないように
@@ -3655,6 +4664,11 @@ function playSe(name, { vol = 1, rate = 1, delay = 0, inTune = false, echo = 0 }
     gain.connect(send).connect(se.echo);
   }
   src.start(now + delay);
+  if (len > 0) {
+    gain.gain.setValueAtTime(gain.gain.value, now + delay + len * 0.45);
+    gain.gain.linearRampToValueAtTime(0, now + delay + len);
+    src.stop(now + delay + len);
+  }
 }
 // くり返し鳴る音を、つける・消す（毎フレーム呼んでもOK）
 function loopSe(name, on, vol = 1) {
@@ -3816,10 +4830,10 @@ const TUT_TEXT = {
   nice:   'よし！',
   look:   'あれを見てくれ、隕石だ',
   ouch:   'いてえ！！！',
-  parry:  'Fキーで叫べ！叫び声が届いた隕石は壊れるぞ！',
+  parry:  'Cキーで叫べ！叫び声が届いた隕石は壊れるぞ！',
   retry:  'もう1回！',
   treasure: 'もしかしたら中から良いものが出るかもな！',
-  scream: '次はFキーを押しっぱなしだ！長く叫ぶほど、叫び声が遠くまで届くぞ！',
+  scream: '次はCキーを押しっぱなしだ！長く叫ぶほど、叫び声が遠くまで届くぞ！',
   faint:  '', // 気絶中は「失神中…」のふきだしが出る
   awake:  '喉痛すぎゲージがMAXになると気絶する…叫びすぎ注意だ！',
   rest:   'この調子で残りも投げ入れるぞ！',
@@ -3828,18 +4842,18 @@ const TUT_TEXT = {
   s2Intro:  '大変だ！船のエンジンが故障した！',
   s2Meteor: 'なんだ？でっかい隕石が落ちてくるぞ…',
   s2Hurt:   '船に穴が！右上の「船の耐久値」が減ったぞ！',
-  s2Parry:  '落ちる前にFキーを長押し！叫んで壊せ！',
+  s2Parry:  '落ちる前にCキーを長押し！叫んで壊せ！',
   s2Jet:    '板を拾って、ジェットを作るぞ！',
   s2Final:  '本番は板8枚！船を守りながらジェットを作れ！',
   // ステージ3
   s3Intro:  '地球に帰ったけど、また宇宙に来ちゃった！',
-  s3Take:   '落ちた隕石に触ると、資源を回収できるぞ！',
-  s3Break:  '今度はFキー長押しだ！叫んで壊すと、中から板が出るぞ！',
+  s3Take:   '散らばった資源に触って回収だ！',
+  s3Break:  '今度はCキー長押しだ！早く壊すほど、資源がたくさん出るぞ！',
   s3Put:    '出てきた板を拾うんだ！',
-  s3Why:    'クレジットを8枚入れないと、資源が暴走して大爆発だ！',
+  s3Why:    '時間切れまでにノルマの50個を集めろ！',
   s3Pad:    '変身もできるぞ！台座のアイテムに触ってみろ！',
   s3Play:   '取ったアイテムは、しばらくすると復活するぞ！',
-  s3Final:  '8枚入れたら、あとは資源を集めまくれ！本番だ！',
+  s3Final:  'ノルマのあとも、資源を集めまくれ！本番だ！',
   // ここから下は、変身チュートリアル
   fIntro:  '次は変身の練習だ！',
   fBlue:   'ちっちゃいモアイを取ってみろ！',
@@ -3849,7 +4863,7 @@ const TUT_TEXT = {
   fMachine: 'ピッチングマシンだ！板を拾うと、自動で黄色い所に投げるぞ！',
   fMachineEnd: '狙わなくても百発百中だ！',
   fYellow: '最後はバナナとりんごだ！',
-  fGorilla: 'ゴリラだ！Fキーを押しっぱなしにして、隕石を壊しまくれ！',
+  fGorilla: 'ゴリラだ！Cキーを押しっぱなしにして、隕石を壊しまくれ！',
   fGorillaEnd: 'ゴリラの声は全方向に届く！どれだけ叫んでも気絶しないぞ！',
   fNote:   '変身中は、ほかのアイテムを取れないぞ！',
 };
@@ -3866,7 +4880,7 @@ const TUT_QTE = true; // チュートリアル：true ならセリフなしのQT
 const TUT_RULES = {
   qIntro: 'lock quiet', qGrab: 'quiet hands', qCarry: 'quiet hands', qThrow: 'quiet', qAim: 'quiet', qFree: 'quiet',
   qMeteor: 'lock quiet', qShout: 'lock', qFar: 'lock', qDone: 'lock quiet',
-  qHole: 'lock quiet', qOre: 'quiet hands', qPad: 'quiet hands',                                       // ステージ2・3
+  qHole: 'lock quiet', qLoot: 'quiet hands', qPad: 'quiet hands',                                       // ステージ2・3
   qItem: 'quiet hands', qMoai: 'quiet hands', qCancel: 'quiet hands', qMachine: 'quiet', qGorilla: 'hands', // 変身
   s2Intro: 'lock quiet', s2Meteor: 'lock quiet', s2Hurt: 'lock quiet', s2Parry: 'hands', s2Final: 'lock',
   s3Intro: 'lock quiet', s3Take: 'quiet hands', s3Break: 'hands', s3Why: 'lock', s3Final: 'lock',
@@ -3929,10 +4943,10 @@ function makeKeyMark(letter, dir) {
   return mesh;
 }
 function makeFloorKeys() {
-  const midZ = (BLAST_LINE_Z + NEAR_Z) / 2;
+  const midZ = (FRONT_Z + BACK_Z) / 2;
   const marks = [
-    ['W', 0, 0, BLAST_LINE_Z + 3],           // 北（奥）
-    ['S', Math.PI, 0, NEAR_Z - 2.5],         // 南（手前）
+    ['W', 0, 0, FRONT_Z + 3],           // 北（奥）
+    ['S', Math.PI, 0, BACK_Z - 2.5],         // 南（手前）
     ['D', Math.PI / 2, HALF_W - 3.5, midZ],  // 東（右）
     ['A', -Math.PI / 2, -HALF_W + 3.5, midZ] // 西（左）
   ];
@@ -3982,10 +4996,10 @@ const isQ = () => !!tutorial && /^q[A-Z]/.test(tutorial.step);
 // 押すキーを大きく出す。stop：時間を止めて、押すまでずっと待つ（qte.key を押す、up なら離すと動き出す）
 function showQte(key, name, word, { up = false, stop = true } = {}) {
   const el = document.getElementById('qte');
-  el.className = (stop ? 'stop ' : '') + (up ? 'up ' : '') + (up || key === 'KeyF' ? 'top' : '');
+  el.className = (stop ? 'stop ' : '') + (up ? 'up ' : '') + (up || key === 'KeyC' ? 'top' : '');
   // 見下ろしのステージでは、主人公と隕石を隠さないように、主人公が上半分にいる時は下、下半分にいる時は上に、小さめに出す
   if (tutorial.form) el.className = 'top small'; // 変身チュートリアルでは、下に変身の名前が出るので、いつも上
-  else if (key === 'KeyF' && tutorial.stage) {
+  else if (key === 'KeyC' && tutorial.stage) {
     if (el.style.display !== 'block') tutorial.qteLow = player.position.clone().project(camera).y > -0.05;
     el.className += ' small' + (tutorial.qteLow ? ' low' : '');
   }
@@ -4030,7 +5044,7 @@ function updateQMark() {
   if (!ragdoll && !aiming && !henshin) switch (tutorial.step) {
     case 'qCarry': if (held) { to = new THREE.Vector3(THREE.MathUtils.clamp(player.position.x, -6, 6), 0, BLAST_LINE_Z + 1.7); break; } // 持っていなければ、下と同じ
     case 'qGrab': case 'qFree': case 'qRest': case 'qMachine': if (!held) to = near?.mesh.position; break;
-    case 'qOre': to = closest(smalls.filter(s => s.landed).map(s => s.mesh.position)); break;
+    case 'qLoot': to = closest(ores.filter(o => o.ground).map(o => o.mesh.position)); break;
     case 'qPad': to = closest(pads.map(p => p.group.position)); break;
     case 'qItem': to = items[0]?.mesh.position; break;
   }
@@ -4044,12 +5058,46 @@ function updateQMark() {
 }
 const Q_FORMS = [['speed', 'qMoai'], ['aim', 'qMachine'], ['gorilla', 'qGorilla']]; // 変身チュートリアルの順番
 const formed = () => buffs.speed > 0 || buffs.aim > 0 || buffs.gorilla > 0;
+// 船の耐久値が減ったことを、画面の真ん中で大げさに見せる：ドンと大きく出る → 1つ砕けて「-1」→ 元の場所へ帰る
+function showHullLoss() {
+  const el = document.getElementById('hull'), cell = el.querySelector('i.lost'), r = { w: el.offsetWidth, h: el.offsetHeight, right: el.offsetLeft + el.offsetWidth, top: el.offsetTop };
+  if (!cell) return;
+  const k = Math.min(4.6, innerWidth * 0.86 / r.w, innerHeight * 0.42 / r.h), x = innerWidth / 2 + r.w * k / 2 - r.right, y = innerHeight * 0.4 - r.h * k / 2 - r.top;
+  const at = (dx = 0, dy = 0, m = 1) => ({ transform: `translate(${x + dx + r.w * k * (m - 1) / 2}px, ${y + dy}px) scale(${k * m})` });
+  const total = 3200, breakAt = 900;
+  cell.classList.remove('lost'); // 砕ける瞬間までは、まだ残っているように見せる
+  el.animate([
+    { transform: 'none', offset: 0, easing: 'cubic-bezier(.2, .8, .3, 1)' },
+    { ...at(0, 0, 1.1), offset: 0.12 }, { ...at(), offset: 0.17 }, { ...at(), offset: breakAt / total },
+    ...[[-26, 14], [22, -12], [-17, 9], [12, -7], [-7, 4], [0, 0]].map(([dx, dy], i) => ({ ...at(dx, dy, i === 0 ? 1.08 : 1), offset: (breakAt + 60 + i * 60) / total })),
+    { ...at(), offset: 0.84, easing: 'ease-in-out' }, { transform: 'none', offset: 1 },
+  ], { duration: total });
+  const shade = document.createElement('div');
+  shade.id = 'hullShade';
+  document.body.append(shade);
+  shade.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.84 }, { opacity: 0 }], { duration: total, fill: 'forwards' }).onfinish = () => shade.remove();
+  setTimeout(() => {
+    cell.classList.add('lost');
+    shake = Math.max(shake, 0.9);
+    playSe('explode', { vol: 1, rate: 0.75 });
+    for (let i = 0; i < 16; i++) { // かけらが飛び散る
+      const b = document.createElement('span'), a = i / 16 * Math.PI * 2 + Math.random() * 0.3, d = 16 + Math.random() * 26;
+      b.className = 'bit';
+      cell.append(b);
+      b.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d * 0.7 + 22}px) rotate(${a * 200}deg) scale(.4)`, opacity: 0 }], { duration: 800 + Math.random() * 300, easing: 'cubic-bezier(.1, .7, .5, 1)', fill: 'forwards' }).onfinish = () => b.remove();
+    }
+    const m = document.createElement('span');
+    m.className = 'minus'; m.textContent = '-1';
+    cell.append(m);
+    m.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.35)', opacity: 1, offset: 0.12 }, { transform: 'scale(1)', opacity: 1, offset: 0.22 }, { transform: 'scale(1)', opacity: 1, offset: 0.8 }, { transform: 'translateY(6px)', opacity: 0 }], { duration: 1800, fill: 'forwards' }).onfinish = () => m.remove();
+  }, breakAt);
+}
 function updateQTutorial(dt) {
   const tu = tutorial, s = smalls[0];
   updateQMark();
   switch (tu.step) {
     case 'qIntro': // 顔のアップから引いていく
-      if (tu.t > 1.6) setTutStep(tu.form ? 'qItem' : ['qGrab', 'qHole', 'qOre'][tu.stage]);
+      if (tu.t > 1.6) setTutStep(tu.form ? 'qItem' : ['qGrab', 'qHole', 'qFar'][tu.stage]);
       break;
     case 'qGrab': // 光っている板を拾う
       if (held) setTutStep('qCarry');
@@ -4066,7 +5114,7 @@ function updateQTutorial(dt) {
     case 'qFree': // 2枚目は、時間を止めずに自分でやってみる
       if (placedCount >= 2) setTutStep('qMeteor');
       break;
-    case 'qMeteor': // 隕石が頭の上に落ちてくる → 当たる寸前で時間が止まって「F」
+    case 'qMeteor': // 隕石が頭の上に落ちてくる → 当たる寸前で時間が止まって「C」
       if (!s) {
         if (tu.t < 1 || ragdoll) break;
         facing.set(0, 0, -1);
@@ -4078,15 +5126,22 @@ function updateQTutorial(dt) {
       break;
     case 'qShout':
       if (stats.parry > tu.base) { if ((tu.wait += dt) > 1.1) setTutStep('qFar'); }
-      else if (!down('KeyF')) showQte('KeyF', 'F', '叫べ！'); // ちょんと押しただけで割れなかった時も、もう一度待つ
+      else if (!down('KeyC')) showQte('KeyC', 'C', '叫べ！'); // ちょんと押しただけで割れなかった時も、もう一度待つ
       break;
     case 'qFar': // 遠くの隕石が宙に止まる。叫び続けて、声が届く範囲を広げて割る
-      if (stats.parry > tu.base) { hideQte(); if ((tu.wait += dt) > 1.1) setTutStep(tu.stage ? 'qGrab' : 'qRest'); } // ステージ2・3では、このあと板を運ぶ
+      if (stats.parry > tu.base) { hideQte(); if ((tu.wait += dt) > 1.1) setTutStep(['qRest', 'qGrab', 'qLoot'][tu.stage]); } // ステージ2では、このあと板を運ぶ。ステージ3では、飛び散った資源を拾う
       else if (!s) {
         tu.base = stats.parry;
-        spawnSmall(player.position.clone().add(new THREE.Vector3(0, 0, -3.2)));
-        Object.assign(smalls[smalls.length - 1], { fall: 2.2, hang: 0.75 });
-      } else if (s.t >= s.hang) showQte('KeyF', 'F', '長押し！', { stop: false });
+        if (CONFIG.mine) { // ステージ3：前の遠い所で止まる。ゲージを赤い所の近くまで溜めないと届かないけれど、資源がどっさり出る
+          facing.set(0, 0, -1); player.rotation.y = 0;
+          spawnSmall(player.position.clone());
+          const hang = (PASS_Z + player.position.z - 6.1) / (PASS_Z * 2); // 主人公の6.1m前
+          Object.assign(smalls[smalls.length - 1], { fall: CONFIG.smallFallTime, hang, t: hang - 0.2 });
+        } else {
+          spawnSmall(player.position.clone().add(new THREE.Vector3(0, 0, -3.2)));
+          Object.assign(smalls[smalls.length - 1], { fall: 2.2, hang: 0.75 });
+        }
+      } else if (s.t >= s.hang) showQte('KeyC', 'C', '長押し！', { stop: false });
       break;
     case 'qRest': // 仕上げ：ときどき降る隕石をよけたり割ったりしながら、残りの板を入れる
       if ((tu.wait += dt) > 6) { tu.wait = 0; spawnSmall(); }
@@ -4096,14 +5151,13 @@ function updateQTutorial(dt) {
     case 'qHole': // 隕石が船に落ちて、右上の耐久値が減る
       if (!tu.n) { if (tu.t > 0.5) { tu.n = 1; tutMeteor(6, 2.4); } }
       else if (!fallingSmalls().length) {
-        if (tu.n === 1) { tu.n = 2; document.getElementById('hull').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)', offset: 0.2 }, { transform: 'scale(1.5)', offset: 0.75 }, { transform: 'scale(1)' }], { duration: 1900, easing: 'ease-in-out' }); }
-        if ((tu.wait += dt) > 2.1) setTutStep('qFar');
+        if (tu.n === 1) { tu.n = 2; showHullLoss(); }
+        if ((tu.wait += dt) > 3.4) setTutStep('qFar');
       }
       break;
     // --- ステージ3
-    case 'qOre': // 落ちた隕石に触って、資源を2つ取る
-      if (mine.got - tu.base >= 2) setTutStep('qFar');
-      else if (!smalls.length && tu.t > 0.3) tutMeteor(5, 2.2);
+    case 'qLoot': // どっさり出た資源を、全部拾う
+      if (!ores.length) setTutStep('qPad');
       break;
     case 'qPad': // 台座のアイテムに触って変身
       if (formed()) setTutStep('qForm');
@@ -4131,7 +5185,7 @@ function updateQTutorial(dt) {
     case 'qGorilla':
       if (stats.parry - tu.base >= FORM_GOAL.gorilla) { hideQte(); if ((tu.wait += dt) > 1) setTutStep('qDone'); break; }
       if (henshin) break;
-      showQte('KeyF', 'F', '長押し！', { stop: false });
+      showQte('KeyC', 'C', '長押し！', { stop: false });
       if (!smalls.length && tu.t > 3) { tu.t = 0; meteorRain(); } // 壊し足りないうちに全部落ちた → もう1回
       break;
     case 'qDone':
@@ -4170,7 +5224,6 @@ function setTutStep(step) {
   // ステージ2・3
   tutorial.wait = tutorial.n = 0;
   if (/^(s[23]|qFar|qGorilla)/.test(step)) tutorial.base = step === 's3Take' ? mine.got : stats.parry;
-  if (step === 'qOre') tutorial.base = mine.got;
   if (step === 'qMoai') tutorial.base = tutorial.stomps;
   if (step === 'qMachine') tutorial.base = placedCount;
   if (step === 'qItem') spawnItem(new THREE.Vector3(player.position.x > 0 ? -4 : 4, 1, 3), Q_FORMS[tutorial.lesson][0]); // 主人公から離れた所に出す
@@ -4181,14 +5234,19 @@ function setTutStep(step) {
 // チュートリアル用の小隕石。主人公から far だけ離れた所（近い時は正面寄り）へ落とす
 function tutMeteor(far, fall) {
   const x = player.position.x > 0 ? -1 : 1;
-  spawnSmall(new THREE.Vector3(THREE.MathUtils.clamp(player.position.x + x * far, -HALF_W + 2, HALF_W - 2), 0, THREE.MathUtils.clamp(player.position.z - 1.5, BLAST_LINE_Z + 1.5, NEAR_Z - 2)));
+  spawnSmall(new THREE.Vector3(THREE.MathUtils.clamp(player.position.x + x * far, -HALF_W + 2, HALF_W - 2), 0, THREE.MathUtils.clamp(player.position.z - 1.5, FRONT_Z + 1.5, BACK_Z - 2)));
   smalls[smalls.length - 1].fall = fall;
 }
+let tutorialLeaving = false;
 function endTutorial() { // タイトルへ戻る（いきなり本番は始めない）
+  if (tutorialLeaving) return; // 何度も読み込み直すと、いつまでも終わらないことがあるので、1回だけ
+  tutorialLeaving = true;
+  sessionStorage.removeItem('skipTitle');
   sessionStorage.setItem('showTitle', '1');
-  location.reload();
+  setTimeout(() => location.reload(), 60); // Esc には「読み込みを中止」の働きもあるので、キーの処理が終わってから読み込み直す
 }
-addEventListener('keydown', e => { if (e.code === 'Escape' && tutorial) endTutorial(); });
+document.getElementById('tutBar').addEventListener('click', endTutorial); // 全画面表示などで Esc が届かない時は、クリックでも戻れる
+addEventListener('keydown', e => { if (e.code === 'Escape' && tutorial) { e.preventDefault(); endTutorial(); } });
 
 // 変身チュートリアルで、その能力を今までに何回使ったか
 const formCount = kind => kind === 'speed' ? tutorial.stomps : kind === 'aim' ? placedCount : stats.parry;
@@ -4203,7 +5261,7 @@ const tutLock = () => tutorial && (
   tutorial.step === 'intro' || tutorial.step === 'fIntro' || tutorial.step === 'fNote' || tutorial.step === 'look' ||
   tutorial.step === 'nice' || // 「よし！」「ところで…」の間も動けない
   tutorial.step === 'treasure' || // パリィ成功後「良いものが出るかも」の間も動けない
-  tutorial.step === 'scream');    // 「Fキーを押しっぱなしだ！」の間は、F キーだけ効く
+  tutorial.step === 'scream');    // 「Cキーを押しっぱなしだ！」の間は、C キーだけ効く
 // 投げられない場面：動けない場面と、「黄色い所まで運ぶぞ」から「手前から投げるしか無いな」の前まで
 // 変身チュートリアルで投げるのは、ピッチングマシンの時だけ
 const tutNoThrow = () => tutLock() || (tutorial && tutRule('hands')) || (tutorial && tutorial.form && !isQ() && !tutorial.step.startsWith('fMachine')) || (tutorial && ['grab', 'line', 'blown'].includes(tutorial.step));
@@ -4229,7 +5287,7 @@ function updateTutorial(dt) {
       const done = formCount(l.kind) - tu.base;
       if (l.kind === 'gorilla' && done < FORM_GOAL.gorilla && !smalls.length) { // 壊し足りないうちに全部落ちた → もう1回降らせる
         meteorRain();
-        document.getElementById('tutBubble').textContent = 'もう1回！Fキーを押しっぱなしだ！';
+        document.getElementById('tutBubble').textContent = 'もう1回！Cキーを押しっぱなしだ！';
       }
       if (tu.t > 4 && done >= FORM_GOAL[l.kind] && !(l.kind === 'aim' && (aiming || watchRoll || watchAfter > 0))) setTutStep(l.end);
     } else if (tu.step === l.end && buffs[l.kind] <= 0) setTutStep(FORM_LESSONS[i + 1]?.item ?? 'fNote');
@@ -4339,7 +5397,7 @@ function updateTutorial(dt) {
       if (!smalls.length) tutMeteor(3, 4.5);
       break;
     case 's3Put':
-      if (tu.t > 1) say(held ? 'スペース長押し、いいところで離して安定装置に入れろ！' : '出てきた板を拾うんだ！');
+      if (tu.t > 1) say(held ? 'スペース長押し、いいところで離してマシーンに入れろ！' : '出てきた板を拾うんだ！');
       if (placedCount >= 1) setTutStep('s3Why');
       break;
     case 's3Why':
@@ -4443,9 +5501,9 @@ function updateOpening(dt) {
 
   const endPos = camera.position.clone(), endQuat = camera.quaternion.clone(), endFov = camera.fov;
   // 地球の向こう側から、地球ごしにステージと顔面隕石を見る → 飛び越えて予定地の前へ
-  const pos = new THREE.Vector3(12 - t * 1.5, 28, 250 - t * 3).lerp(new THREE.Vector3(0, 7, wallZone.position.z + 11), fly);
+  const pos = new THREE.Vector3(12 - t * 1.5, 28, 250 - t * 3).lerp(CONFIG.mine ? new THREE.Vector3(10, 9, device.position.z - 14) : new THREE.Vector3(0, 7, wallZone.position.z + 11), fly); // ステージ3は、マシーンを映す
   pos.y += Math.sin(fly * Math.PI) * 22;
-  const look = new THREE.Vector3(0, -7, 130).lerp(new THREE.Vector3(0, 1, wallZone.position.z), ease(fly * 1.6));
+  const look = new THREE.Vector3(0, -7, 130).lerp(CONFIG.mine ? new THREE.Vector3(0, 5, device.position.z) : CONFIG.boss ? new THREE.Vector3(0, 22, -175) : new THREE.Vector3(0, 1, wallZone.position.z), ease(fly * 1.6));
   camera.position.copy(pos);
   camera.lookAt(look);
   camera.position.lerp(endPos, up);
@@ -4706,15 +5764,411 @@ function updateDoom(t) { // t：静かになってからの秒数
   doomRocks.instanceMatrix.needsUpdate = true;
 }
 
-function startEnding() {
+// --- ステージ3の失敗：宇宙色の光が装置からあふれて、船をまるごと包み、音もなく消える。何も残らない
+const VANISH = { swell: 1.2, wrap: 5.6, hold: 6.8, gone: 7.12, button: 9 }; // 秒。ふくらみ始め / 包み終わり / 一瞬ふくらむ / 消える / ボタンが流れてくる
+const voidUniforms = { time: { value: 0 }, warp: { value: 0.16 } };
+const voidNoise = `
+  float h3(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+    return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float fbm(vec3 p) { float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * n3(p); p = p * 2.03 + 7.1; a *= .5; } return s; }`;
+const voidBall = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.ShaderMaterial({
+  uniforms: voidUniforms,
+  vertexShader: `uniform float time, warp; varying vec3 vP, vN, vV; ${voidNoise}
+    void main() { vP = position;
+      vec3 q = position * (1. + warp * (fbm(position * 2.2 + time * .22) * 2. - 1.)); // ぶよぶよと形が変わる
+      vec4 m = modelViewMatrix * vec4(q, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-m.xyz);
+      gl_Position = projectionMatrix * m; }`,
+  fragmentShader: `uniform float time; varying vec3 vP, vN, vV; ${voidNoise}
+    void main() {
+      vec3 p = vP * 2.1; float t = time * .16;
+      vec3 w = vec3(fbm(p + t), fbm(p + 5.2 - t), fbm(p + 9.7 + t * .6));
+      float a = fbm(p + w * 3.2 + t), b = fbm(p * 1.7 - w * 2.6 - t);
+      vec3 c = mix(vec3(.015, .0, .05), vec3(.23, .02, .42), smoothstep(.25, .62, a));   // 闇 → 紫
+      c = mix(c, vec3(.78, .06, .46), smoothstep(.48, .74, b) * .85);                    // 毒々しい桃色
+      c = mix(c, vec3(.02, .55, .5), smoothstep(.52, .72, w.x) * .75);                   // 青緑
+      c += vec3(.42, .75, .16) * pow(1. - abs(a * 2. - 1.), 26.) * .55;                  // 血管のような黄緑のすじ
+      c *= smoothstep(.16, .46, b + w.y * .35);                                          // ところどころに開いた暗い穴
+      float rim = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.2);
+      c += vec3(.5, .2, .85) * rim * .8;
+      gl_FragColor = vec4(c, 1.);
+      #include <colorspace_fragment>
+    }`,
+}));
+// まわりににじむ光
+const voidGlow = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending,
+  vertexShader: `varying vec3 vN, vV; void main() { vec4 m = modelViewMatrix * vec4(position, 1.); vN = normalize(normalMatrix * normal); vV = normalize(-m.xyz); gl_Position = projectionMatrix * m; }`,
+  fragmentShader: `varying vec3 vN, vV; void main() { float k = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(.34, .1, .62, pow(k, 2.6) * .75); }`,
+}));
+for (const m of [voidBall, voidGlow]) { m.visible = false; m.frustumCulled = false; scene.add(m); }
+const VANISH_CAM = new THREE.Vector3(122, 66, 62), VANISH_LOOK = new THREE.Vector3(0, -3, 2);
+
+function prepareEnding() {
   document.body.classList.add('mine-end');
   showHull(false);
   for (const id of ['buffGauge', 'buffBanner', 'keyHint', 'cutin', 'urge']) document.getElementById(id).style.display = 'none'; // 変身とゲージの表示は消す
+}
+function startVoid() {
   stopAiming();
   wakeUp();
   calming = false;
   shoutDome.visible = false;
-  loopSe('shout', false); // 地鳴りはクラッシュするまで続ける
+  stopBgm(); stopLoopSe(); // ここから最後まで、完全な無音
+  if (se.gate) se.gate.gain.setTargetAtTime(0, bgm.ctx.currentTime, 0.05);
+  shake = 0;
+  for (const id of ['hud', 'timer']) document.getElementById(id).style.visibility = 'hidden';
+  ending = { t: 0, vanish: true, targets: [], wide: true, gone: false, from: camera.position.clone(), q0: camera.quaternion.clone(), fov: camera.fov,
+    q1: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(VANISH_CAM, VANISH_LOOK, camera.up)) };
+}
+function updateVoid(dt) { // 時間が止まった船を、光だけがゆっくり飲みこんでいく
+  const e = ending, V = VANISH, ease = (a, b) => { const v = Math.min(1, Math.max(0, (e.t - a) / (b - a))); return v * v * (3 - 2 * v); };
+  e.t += dt;
+  voidUniforms.time.value = e.t;
+  const c = ease(0.4, 3.6); // カメラは、船の全体が見える所まで引く
+  camera.position.lerpVectors(e.from, VANISH_CAM, c);
+  camera.quaternion.slerpQuaternions(e.q0, e.q1, c);
+  camera.fov = THREE.MathUtils.lerp(e.fov, 2 * THREE.MathUtils.radToDeg(Math.atan(Math.max(0.6, 0.6 / camera.aspect))), c); // 細い画面でも、光の端まで入るように
+  camera.updateProjectionMatrix();
+
+  const grow = ease(V.swell * 0.4, V.wrap), puff = 1 + 0.2 * ease(V.hold, V.hold + 0.22), shrink = 1 - ease(V.gone - 0.1, V.gone), seed = ease(0.2, V.swell);
+  const big = (0.06 * seed + 0.94 * grow * grow) * puff * shrink; // 最後は、一瞬大きくなって、一瞬で消える
+  voidBall.visible = voidGlow.visible = big > 0.002 && !(e.t > V.gone);
+  voidBall.position.lerpVectors(device.position, VANISH_LOOK, grow); // 装置から始まって、船の真ん中へ
+  voidBall.scale.setScalar(58 * big);
+  voidUniforms.warp.value = 0.05; // ふちのゆらぎ（大きくすると、球の形がくずれる）
+  voidGlow.position.copy(voidBall.position);
+  voidGlow.scale.copy(voidBall.scale).multiplyScalar(1.28 + 0.05 * Math.sin(e.t * 1.3));
+  doomLight.color.setRGB(0.55, 0.12, 0.9); // 船も、不気味な紫に染まる
+  doomLight.position.set(60, 40, -60);
+  doomLight.intensity = 2.6 * ease(0.2, 3);
+
+  if (!e.gone && e.t > (V.wrap + V.hold) / 2) { // 完全に包まれて見えない間に、地球と明かり以外を全部消す
+    e.gone = true;
+    for (const o of scene.children) if (!o.isLight && o !== earth && o !== earthAir && o !== voidBall && o !== voidGlow && !o.isPoints) o.visible = false;
+  }
+  if (e.t > V.button) {
+    gameOver = true;
+    const root = document.getElementById('crash'), btn = document.getElementById('retry');
+    root.classList.add('void');
+    root.append(btn);
+    root.style.display = 'block';
+  }
+}
+
+// --- ステージ2の失敗：隕石の群れが船をそぎ取る → ボロボロのまま浮かぶ → ブラックホールに吸い込まれる → 別の宇宙にふっと現れて、流れていく
+const RUIN = { rain: 0.5, rainEnd: 3.9, hole: 5.5, suck: 6.2, gone: 8.7, dark: 9.2, world: 9.4, ship: 10.3, leave: 10.85 }; // 秒
+const RUIN_FLOAT = 9; // 別の宇宙で、船がカメラの右うしろまで漂っていく秒数（大きいほどゆっくり）
+const RUIN_METEORS = 28; // 降ってくる隕石の数（このうち14個が船に当たる）
+const RUIN_C = new THREE.Vector3(0, -4, -CONFIG.fieldCut / 2), RUIN_CAM = RUIN_C.clone().add(new THREE.Vector3(80, 52, 62)); // 船の真ん中と、見るカメラ
+const ruinU = { ruinInv: { value: new THREE.Matrix4() }, ruinBites: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, ruinGhost: { value: 1 } };
+const ruinTime = { value: 0 };
+// そぎ取られた所を描かない材質に変える。bite：かじられるか（false なら、ふっと現れる時の透け方だけ）
+const ruinMats = new Map();
+function ruinMaterial(old, bite) {
+  if (!old.isMeshStandardMaterial && !old.isMeshBasicMaterial) return old;
+  if (ruinMats.has(old)) return ruinMats.get(old);
+  const m = old.clone();
+  ruinMats.set(old, m);
+  if (bite) m.side = THREE.DoubleSide;
+  m.customProgramCacheKey = () => 'ruin' + bite;
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, ruinU);
+    s.vertexShader = 'uniform mat4 ruinInv; varying vec3 vRuin;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vRuin = (ruinInv * modelMatrix * vec4(transformed, 1.)).xyz;');
+    s.fragmentShader = `uniform vec4 ruinBites[16]; uniform float ruinGhost; varying vec3 vRuin; ${voidNoise}\n` + s.fragmentShader
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        if (ruinGhost < 1. && h3(vec3(floor(gl_FragCoord.xy) * .37, 1.)) > ruinGhost) discard;
+        float ruinEdge = 9.;
+        ${bite ? `for (int i = 0; i < 16; i++) { vec4 b = ruinBites[i]; if (b.w <= 0.) continue;
+          ruinEdge = min(ruinEdge, distance(vRuin, b.xyz) - b.w * (.78 + .42 * n3(vRuin * .42 + b.xyz))); }
+        if (ruinEdge < 0.) discard;` : ''}`)
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        ${bite ? `if (!gl_FrontFacing) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.17, .19, .25), .85); // 船の中は、暗い灰色` : ''}`);
+  };
+  return m;
+}
+// ブラックホール：黒い丸と、まわりを回る光の円盤
+const ruinHole = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { time: ruinTime },
+  vertexShader: 'varying vec2 vP; void main() { vP = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `uniform float time; varying vec2 vP; ${voidNoise}
+    vec4 disk(float r, float a) { // 内側ほど速く回る、光のすじ
+      float s = a + 2.6 / (r + .12) + time * 2.4 / (r + .25), k = fbm(vec3(cos(s) * 2.2, sin(s) * 2.2, r * 9.));
+      float body = smoothstep(.3, .4, r) * (1. - smoothstep(.55, .97, r));
+      return vec4(mix(vec3(.45, .16, .75), vec3(1., .6, .25), smoothstep(.75, .3, r)) * (.35 + 1.1 * k), body * smoothstep(.2, .6, k)); }
+    void main() {
+      float tilt = .32; vec2 p = mat2(cos(tilt), sin(tilt), -sin(tilt), cos(tilt)) * vP;
+      float r = length(p); vec2 q = vec2(p.x, p.y * 4.2);
+      vec4 d = disk(length(q), atan(q.y, q.x)), arc = disk(r * 1.02, atan(p.y, p.x));
+      vec3 c = vec3(0.); float a = .75 * (1. - smoothstep(.2, .7, r));          // まわりの宇宙も暗くなる
+      float ring = smoothstep(.27, .3, r) * (1. - smoothstep(.3, .42, r));     // 光が曲がって、穴のふちに回りこんで見える
+      c = mix(c, arc.rgb * 1.1 + .12, ring * .85); a = max(a, ring * .9);
+      float hole = 1. - smoothstep(.262, .275, r);
+      c = mix(c, vec3(0.), hole); a = max(a, hole);
+      float front = p.y < 0. ? 1. : 1. - hole;                                  // 円盤の手前側だけが、穴の前を通る
+      c = mix(c, d.rgb, d.a * front); a = max(a, d.a * front);
+      gl_FragColor = vec4(c, a * (1. - smoothstep(.9, 1., r)));
+      #include <colorspace_fragment>
+    }`,
+}));
+// 別の宇宙：空の色も、星の形も、惑星の形もちがう
+const ruinWorld = new THREE.Group();
+{
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(700, 48, 32), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, uniforms: { time: ruinTime },
+    vertexShader: 'varying vec3 vP; void main() { vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform float time; varying vec3 vP; ${voidNoise}
+      void main() {
+        vec3 p = normalize(vP); float w = fbm(p * 2.4 + time * .01), a = fbm(p * 3.1 + w * 2.2), b = fbm(p * 2.2 - w * 2.6 + 4.);
+        vec3 c = mix(vec3(.002, .008, .012), vec3(.004, .075, .066), smoothstep(.36, .7, a));
+        c = mix(c, vec3(.22, .085, .008), smoothstep(.5, .76, b) * .75);
+        c = mix(c, vec3(.16, .014, .03), smoothstep(.5, .72, w) * .7);
+        c += vec3(.03, .07, .03) * smoothstep(.12, 0., abs(sin(a * 16. + w * 5.))) * smoothstep(.4, .6, a);       // しまもよう
+        vec2 g = vec2(atan(p.x, p.z) * 26., p.y * 26.), id = floor(g), f = fract(g) - .5;        // ひし形の星
+        float s = h3(vec3(id, 3.)); f += (vec2(h3(vec3(id, 5.)), h3(vec3(id, 8.))) - .5) * .6;
+        c += vec3(.9, 1., .75) * step(.6, s) * (1. - smoothstep(.0, .06 + .14 * (s - .6), abs(f.x) + abs(f.y)));
+        gl_FragColor = vec4(c, 1.);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  sky.renderOrder = -30;
+  const paint = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true, ...o });
+  const cube = new THREE.Mesh(new THREE.BoxGeometry(34, 34, 34, 4, 4, 4), paint(0x3f9d7c)), donut = new THREE.Mesh(new THREE.TorusGeometry(17, 7, 14, 40), paint(0xc07a35));
+  const moon = new THREE.Mesh(new THREE.TetrahedronGeometry(7), paint(0x9c4a6a));
+  ruinWorld.add(sky, cube, donut, moon);
+  Object.assign(ruinWorld.userData, { sky, cube, donut, moon });
+}
+const ruinDot = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: 0xe6ecf2, toneMapped: false, fog: false })); // 別の宇宙に現れる、小さい点
+for (const o of [ruinHole, ruinWorld, ruinDot]) { o.visible = false; scene.add(o); }
+// 船のうしろに隠れている「タイトルへ」ボタンの絵。船が退いたら、同じ場所・同じ見た目の本物のボタンに入れかえる（CSS の #crash.void button とそろえる）
+const ruinButton = new THREE.Mesh(new THREE.PlaneGeometry(240, 64), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, fog: false }));
+{
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = 960; c.height = 256;
+  g.scale(4, 4);
+  g.beginPath(); g.roundRect(0, 0, 240, 64, 32); g.fillStyle = '#0a0c2288'; g.fill();
+  g.beginPath(); g.roundRect(1, 1, 238, 62, 31); g.strokeStyle = '#ffffffaa'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#fff'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('タイトルへ（T）', 120, 33);
+  ruinButton.material.map = new THREE.CanvasTexture(c);
+  ruinButton.material.map.colorSpace = THREE.SRGBColorSpace;
+  ruinButton.visible = false;
+  scene.add(ruinButton);
+}
+const ruinChunkGeo = new THREE.DodecahedronGeometry(1, 0), ruinChunkMats = [0xb9bec8, 0x8d939f, 0x596070, 0x6b4a30, 0x2a2c33].map(color => new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true }));
+
+// 演出が始まる瞬間に引っかからないように、ステージが始まる時に材質を用意しておく
+function warmRuin() {
+  const group = new THREE.Group();
+  for (const [bite, list] of [[true, [...shipParts, floor]], [false, [player, ...rolls.map(r => r.mesh)]]]) for (const top of list) top.traverse(o => {
+    if (o.isMesh) group.add(new THREE.Mesh(o.geometry, Array.isArray(o.material) ? o.material.map(m => ruinMaterial(m, bite)) : ruinMaterial(o.material, bite)));
+  });
+  for (const o of group.children) o.receiveShadow = true;
+  renderer.compileAsync(group, camera, scene).catch(() => {});
+}
+function startRuin() {
+  stopAiming(); wakeUp();
+  calming = false; shoutDome.visible = false;
+  stopBgm(); stopLoopSe();
+  loopSe('quake', true, 1.2);
+  document.getElementById('timer').style.visibility = 'hidden';
+  for (const m of engineSmoke) m.visible = false;
+  shipBroken = false; // エンジンの煙を止める
+  wallZone.visible = blastLine.visible = reticle.visible = false;
+  for (const o of slotMarkers) o.visible = false;
+  for (const it of items) it.mesh.visible = false;
+  for (const s of smalls) s.mesh.visible = s.shadow.visible = false;
+
+  // 船・甲板・主人公・板をひとまとめにする（いっしょに回ったり、吸い込まれたりする）
+  const wreck = new THREE.Group(), tide = new THREE.Group();
+  wreck.position.copy(RUIN_C);
+  scene.add(wreck, tide);
+  scene.updateMatrixWorld(true);
+  const loose = rolls.filter(r => r.mesh.visible && r.mesh.parent === scene);
+  for (const o of [...shipParts, floor]) wreck.attach(o);
+  for (const o of [player, ...loose.map(r => r.mesh)]) wreck.attach(o);
+  const solid = new Set([...shipParts, floor]);
+  for (const top of wreck.children) top.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(m => ruinMaterial(m, solid.has(top))) : ruinMaterial(o.material, solid.has(top)); });
+
+  // そぎ取る場所と大きさ（船の真ん中から見た位置）。主人公の足元は残す
+  const W = HALF_W, A = -HALF_D, B = NEAR_Z, cz = RUIN_C.z;
+  const hits = [[23, -2.5, A + 4, 11], [W + 1, 1, B - 5, 6.5], [4, 2, A - 7, 6.5], [6, 0, B + 17, 7], [-1, 14, A - 17, 6.5], [W - 1, -3, A + 1, 6], [-24, -2.5, A + 1, 8], [9, -6, B - 1, 5.5],
+    [-W, 2, B - 9, 6], [-5, 5, B + 6, 5.5], [5, -5, A - 14, 6.5], [-3, 4, A + 5, 4.5], [5, 4, B - 11, 4.5], [13, -8, A + 9, 5.5]].map(([x, y, z, r]) => {
+    const far = Math.hypot(x - player.position.x, z - cz - (player.position.z - cz)) + (y < -4 ? 4 : 0);
+    return { pos: new THREE.Vector3(x, y, z - cz), r: Math.min(r, Math.max(0, far - 2.5)) };
+  });
+  const fall = new THREE.Vector3(34, -78, 46); // 隕石が飛んでいく向き
+  const meteors = Array.from({ length: RUIN_METEORS }, (_, i) => {
+    const hit = i % 2 === 0 ? hits[i / 2] : null, mesh = new THREE.Mesh(smallGeo, smallMat), size = hit ? 3 + hit.r * 0.5 : 2.5 + Math.random() * 3;
+    mesh.scale.setScalar(size); mesh.visible = false;
+    scene.add(mesh);
+    const to = hit ? hit.pos.clone().add(RUIN_C) : RUIN_C.clone().add(new THREE.Vector3((i % 4 < 2 ? 1 : -1) * (30 + Math.random() * 25), -10 + Math.random() * 20, (Math.random() - 0.5) * 110));
+    return { mesh, hit, to, at: RUIN.rain + 0.6 + (RUIN.rainEnd - RUIN.rain - 0.6) * (i + Math.random() * 0.6) / RUIN_METEORS, done: false };
+  });
+  ending = { t: 0, ruin: true, alive: true, targets: [], wide: true, wreck, tide, loose, meteors, fall, bites: 0, chunks: [], spin: new THREE.Vector3(), from: camera.position.clone(), q0: camera.quaternion.clone(), fov: camera.fov,
+    q1: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(RUIN_CAM, RUIN_C, camera.up)), step: 0 };
+  const dark = document.createElement('div');
+  dark.id = 'ruinDark';
+  document.body.append(dark);
+  ending.dark = dark;
+}
+function ruinHit(e, m) { // 1個当たるごとに、船がえぐれて、かけらが飛ぶ
+  const { pos, r } = m.hit, at = pos.clone().applyMatrix4(e.wreck.matrixWorld);
+  if (r > 1.5) e.growing = [...(e.growing ?? []), { i: e.bites, r, k: 0 }];
+  if (r > 1.5) ruinU.ruinBites.value[e.bites++].set(pos.x, pos.y, pos.z, 0.01);
+  for (const roll of [...e.loose]) if (roll.mesh.position.distanceTo(pos) < r + 1) { // その場所にあった板も飛んでいく
+    e.loose.splice(e.loose.indexOf(roll), 1);
+    scene.attach(roll.mesh);
+    e.chunks.push({ mesh: roll.mesh, vel: new THREE.Vector3(6, 4, 5).multiplyScalar(0.6 + Math.random()), spin: 2 });
+  }
+  for (let i = 0; i < 9; i++) {
+    const mesh = new THREE.Mesh(ruinChunkGeo, ruinChunkMats[Math.floor(Math.random() * 5)]), off = new THREE.Vector3().randomDirection();
+    mesh.position.copy(at).addScaledVector(off, r * 0.6);
+    mesh.scale.set(0.5 + Math.random(), 0.3 + Math.random() * 0.5, 0.5 + Math.random()).multiplyScalar(0.5 + r * 0.16);
+    mesh.rotation.set(Math.random() * 6, Math.random() * 6, 0);
+    scene.add(mesh);
+    e.chunks.push({ mesh, vel: off.multiplyScalar(6 + Math.random() * 7).addScaledVector(e.fall, 0.07), spin: 1 + Math.random() * 3 });
+  }
+  const fire = new THREE.Mesh(boomGeo, new THREE.MeshBasicMaterial({ color: 0xff9a3c, transparent: true, opacity: 0.8 }));
+  fire.position.copy(at);
+  scene.add(fire);
+  booms.push({ mesh: fire, t: 0, size: r * 0.9 });
+  e.spin.x += (Math.random() - 0.35) * 0.03; e.spin.z += (pos.x > 0 ? -1 : 1) * 0.022; e.spin.y += (Math.random() - 0.5) * 0.02;
+  shake = Math.max(shake, 0.3);
+  playSe('explode', { vol: 0.55, rate: 0.75 + Math.random() * 0.45 });
+}
+function updateRuin(dt) {
+  const e = ending, V = RUIN, ease = (a, b) => { const v = Math.min(1, Math.max(0, (e.t - a) / (b - a))); return v * v * (3 - 2 * v); };
+  const view = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(e.q1).add(RUIN_CAM); // カメラから見た位置（右・上・手前）
+  e.t += dt;
+  ruinTime.value = e.t;
+  const c = ease(0, 1.5);
+  camera.position.lerpVectors(e.from, RUIN_CAM, c);
+  camera.quaternion.slerpQuaternions(e.q0, e.q1, c);
+  camera.fov = THREE.MathUtils.lerp(e.fov, 2 * THREE.MathUtils.radToDeg(Math.atan(Math.max(0.5, 0.62 / camera.aspect))), c);
+  camera.updateProjectionMatrix();
+  if (shake > 0) { shake -= dt; camera.position.add(new THREE.Vector3().randomDirection().multiplyScalar(0.7 * c)); }
+
+  // 1. 隕石の群れ
+  for (const m of e.meteors) {
+    const k = (e.t - m.at) / 0.6; // 0 で命中。そのまま突き抜けていく
+    m.mesh.visible = k > -1 && k < 1.6 && e.t < V.suck;
+    if (!m.mesh.visible) continue;
+    m.mesh.position.copy(m.to).addScaledVector(e.fall, k);
+    m.mesh.rotation.x += dt * 5; m.mesh.rotation.y += dt * 3;
+    if (m.hit && !m.done && k >= 0) { m.done = true; ruinHit(e, m); }
+  }
+  for (const g of e.growing ?? []) { g.k = Math.min(1, g.k + dt / 0.16); ruinU.ruinBites.value[g.i].w = g.r * (1 - (1 - g.k) ** 2); }
+  if (e.t > V.rainEnd + 0.5 && e.step === 0) { e.step = 1; loopSe('quake', false); } // 静かになって、ボロボロの船がただ浮かぶ
+
+  // 飛び散ったかけら（宇宙なので、落ちずに漂う）
+  for (const f of e.chunks) if (e.step < 3) { f.vel.multiplyScalar(Math.exp(-0.9 * dt)); f.mesh.position.addScaledVector(f.vel, dt); f.mesh.rotation.x += f.spin * dt; f.mesh.rotation.z += f.spin * 0.6 * dt; }
+  for (let i = booms.length - 1; i >= 0; i--) {
+    const b = booms[i];
+    b.t += dt / 0.45;
+    b.mesh.scale.setScalar(0.5 + b.t * b.size);
+    b.mesh.material.opacity = 0.8 * (1 - b.t);
+    if (b.t >= 1) { scene.remove(b.mesh); booms.splice(i, 1); }
+  }
+  if (e.step < 4) { e.wreck.rotation.x += e.spin.x * dt; e.wreck.rotation.y += e.spin.y * dt; e.wreck.rotation.z += e.spin.z * dt; }
+
+  // 2. ブラックホールが突然開く
+  if (e.t > V.hole && e.step < 2) {
+    e.step = 2;
+    ruinHole.position.copy(view(30, 20, -135));
+    ruinHole.quaternion.copy(e.q1);
+    playSe('doom', { vol: 0.8, rate: 0.8, len: 3 });
+  }
+  const open = Math.min(1, Math.max(0, (e.t - V.hole) / 0.35)), close = ease(V.gone - 0.1, V.gone + 0.3);
+  ruinHole.visible = e.step >= 2 && close < 1;
+  ruinHole.scale.setScalar(Math.max(0.001, 104 * (1 + 2.2 * (open - 1) ** 3 + 1.2 * (open - 1) ** 2) * (1 - close)));
+
+  // 3. 穴へ向かって、細長くのびながら、渦を巻いて吸い込まれる
+  if (e.t > V.suck && e.step < 3) {
+    e.step = 3;
+    e.tide.position.copy(ruinHole.position);
+    e.tide.lookAt(e.wreck.position);
+    e.tide.updateMatrixWorld(true);
+    e.tideQ = e.tide.quaternion.clone();
+    e.tide.attach(e.wreck);
+    for (const f of e.chunks) e.tide.attach(f.mesh);
+  }
+  if (e.step === 3) {
+    const k = Math.min(1, (e.t - V.suck) / (V.gone - V.suck)), near = Math.max(0.001, 1 - k ** 2.6);
+    e.tide.scale.set(near ** 1.9, near ** 1.9, near);
+    e.tide.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1).applyQuaternion(e.q1), 3.4 * k ** 3).multiply(e.tideQ);
+    shake = Math.max(shake, 0.12 * k);
+    if (k >= 1) { e.step = 4; e.tide.visible = false; shake = 0; }
+  }
+
+  // 4. 暗くなって、別の宇宙へ
+  e.dark.style.opacity = ease(V.gone, V.dark) * (1 - ease(V.world, V.world + 1.1));
+  if (e.t > V.dark && e.step === 4) {
+    e.step = 5;
+    for (const o of scene.children) if (!o.isLight) o.visible = false;
+    const { sky, cube, donut, moon } = ruinWorld.userData;
+    ruinWorld.visible = true;
+    sky.position.copy(RUIN_CAM);
+    cube.position.copy(view(-62, 34, -210)); donut.position.copy(view(72, -38, -190)); moon.position.copy(view(38, 46, -170));
+    e.tide.remove(e.wreck);
+    scene.add(e.wreck);
+    e.wreck.scale.set(1, 1, 1);
+    e.wreck.quaternion.identity();
+    e.wreck.visible = true;
+  }
+  if (e.step === 5) {
+    const { cube, donut, moon } = ruinWorld.userData;
+    cube.rotation.set(0.5 + e.t * 0.05, 0.6 + e.t * 0.08, 0); donut.rotation.set(1 + e.t * 0.06, 0.5, e.t * 0.1); moon.rotation.y = e.t * 0.3;
+    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), px = 2 * tan / innerHeight; // px：奥行き1あたりの、画面の1ドットの大きさ
+    const D = Math.min(105, 46 / (px * 240)), back = D + 50; // 船が、ボタンをすっぽり隠せる近さ
+    const u = Math.max(0, e.t - V.leave), drift = u - 1.2 * (1 - Math.exp(-u / 1.2)), sway = Math.min(1, u / 3); // drift：そっと動き出して、あとは同じ速さで漂う
+    const go = drift / RUIN_FLOAT, x = 3 + 95 * go ** 1.3, z = -D + (D + 60) * go; // 近づきながら、カメラの右うしろへ通り過ぎていく
+    // 何もない所に小さい点で現れて、一瞬だけ縦長の線になり、横へ開いてシャトルになる（音は鳴らさない）
+    const dot = ease(V.ship, V.ship + 0.12), line = ease(V.ship + 0.45, V.ship + 0.55), wide = ease(V.ship + 0.57, V.ship + 0.73);
+    const tall = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.035 * dot, 1.7, line), 1, wide), thin = THREE.MathUtils.lerp(0.03 * dot, 1, wide);
+    ruinDot.visible = dot > 0 && line < 1;
+    ruinDot.position.copy(view(0, 0, -D));
+    ruinDot.quaternion.copy(e.q1);
+    ruinDot.scale.set(Math.max(0.001, 5.5 * px * D * dot * (1 - line)), Math.max(0.001, 5.5 * px * D * dot * (1 + 6 * line)), 1); // 半径5.5ドットの点が、縦にのびて線になる
+    e.wreck.visible = line > 0 && go < 1.2;
+    e.wreck.position.copy(view(x * wide, sway * 2.2 * Math.sin(u * 0.8), z + sway * 2 * Math.sin(u * 0.55))); // 上下と前後にも、ふわふわゆれる
+    e.wreck.scale.set(Math.max(0.001, tall), Math.max(0.001, thin), Math.max(0.001, thin)); // 順に、画面の縦・奥行き・横
+    const spin = e.t - V.leave - 1.2; // 現れる前から、ずっと同じ速さで回っている
+    const flip = spin * 0.46; // ゆっくり裏返っていく（下の spin * 0.2 が、前転の速さ）
+    e.wreck.quaternion.copy(e.q1).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -0.94, 0.34), new THREE.Vector3(0, 0.34, 0.94), new THREE.Vector3(-1, 0, 0))))
+      .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(spin * 0.2 + sway * 0.12 * Math.sin(u * 0.5), sway * 0.16 * Math.sin(u * 0.37), flip))); // 機首を左に、甲板をこっちに向けた所から、ぐるっと回る
+    ruinButton.visible = wide >= 1 && !gameOver;
+    ruinButton.position.copy(view(0, 0, -back));
+    ruinButton.quaternion.copy(e.q1);
+    ruinButton.scale.setScalar(back * px);
+    e.wreck.updateWorldMatrix(true, false);
+    const clear = go > 0.25 && [[8, 45], [-8, 45], [8, -45], [-8, -45]].every(([a, b]) => { // 船の四すみが、ボタンより右にあるか（カメラより後ろのすみは、もう見えない）
+      const v = camera.worldToLocal(e.wreck.localToWorld(new THREE.Vector3(a, 0, b)));
+      return v.z > -1 || v.x / (-v.z * px) > 130;
+    });
+    if ((clear || go >= 1) && !gameOver) { // 船がボタンの前から退いた：本物のボタンに入れかえる
+      gameOver = true;
+      ruinButton.visible = false;
+      const root = document.getElementById('crash');
+      root.classList.add('void', 'wake');
+      root.append(document.getElementById('retry'));
+      root.style.display = 'block';
+    }
+  }
+  e.wreck.updateWorldMatrix(true, false);
+  if (Math.abs(e.wreck.matrixWorld.determinant()) > 1e-12) ruinU.ruinInv.value.copy(e.wreck.matrixWorld).invert();
+}
+
+function startEnding() {
+  if (CONFIG.jet) { prepareEnding(); startRuin(); return; }
+  if (CONFIG.mine) { prepareEnding(); startVoid(); return; }
+  prepareEnding();
+  stopAiming();
+  wakeUp();
+  calming = false;
+  shoutDome.visible = false;
+  loopSe('shout', false); loopSe('suck', false); // 地鳴りはクラッシュするまで続ける
   loopSe('quake', true, 1.3);
   stopBgm(); // 曲がブツッと止まる
   document.getElementById('hud').classList.add('aiming');
@@ -4746,6 +6200,7 @@ function startEnding() {
     ...smalls.map(s => ({ obj: s.mesh, kind: 'roll' })),
     ...mine.pile.map(o => ({ obj: o.mesh, kind: 'roll' })),
     ...(CONFIG.mine ? [{ obj: device, kind: 'ship' }] : []),
+    ...junks.map(j => ({ obj: j.mesh, kind: 'roll' })), ...(boss ? [{ obj: boss.pad.group, kind: 'hide' }] : []),
     { obj: player, kind: 'player' },
     { obj: wallZone, kind: 'hide' },
     { obj: blastLine, kind: 'hide' },
@@ -4766,11 +6221,14 @@ function startEnding() {
   if (!CONFIG.face) { // 顔面隕石が来ないステージ：すぐに船が大爆発する
     ending.t = CONFIG.endDescend + CONFIG.endSlide;
     ending.wide = true;
-    document.querySelector('#crash small').textContent = CONFIG.hull && hull <= 0 ? '原因：隕石の当たりすぎで船が穴だらけになりました' : CONFIG.lateCause;
+    document.querySelector('#crash small').textContent = CONFIG.hull && hull <= 0 ? CONFIG.hullCause ?? '原因：隕石の当たりすぎで船が穴だらけになりました' : CONFIG.lateCause;
   }
 }
 
 function updateEnding(dt) {
+  if (ending.vanish) { updateVoid(dt); return; }
+  if (ending.ruin) { updateRuin(dt); return; }
+  if (boss) bossLeave(dt);
   const e = ending;
   e.t += dt;
   const D = CONFIG.endDescend, S = CONFIG.endSlide, X = CONFIG.endExplode;
@@ -5127,8 +6585,7 @@ function updateHome(c, t, dt) { // t：この場面が始まってからの秒�
 const MINE_SHOW = 4.2; // クリア画面が出る時間
 function updateClearMine(dt) {
   for (const p of pads) p.group.visible = false;
-  deviceSign.position.set(0, 2.3, -0.5); deviceSign.scale.setScalar(1); deviceSign.rotation.set(-0.6, 0, 0);
-  const c = clearing, ss = v => { v = THREE.MathUtils.clamp(v, 0, 1); return v * v * (3 - 2 * v); }, wallZ = wallZone.position.z;
+  const c = clearing, ss = v => { v = THREE.MathUtils.clamp(v, 0, 1); return v * v * (3 - 2 * v); }, wallZ = device.position.z;
   if (!c.quat) { // 最初の1回：吹っ飛び中や気絶中でも、立たせる
     c.quat = camera.quaternion.clone();
     c.fov = camera.fov;
@@ -5142,8 +6599,8 @@ function updateClearMine(dt) {
   if (!c.evolveSe && c.t > 0.8) { c.evolveSe = true; playSe('evolve', { inTune: true }); }
   if (!c.cheer && c.t > 2.6) { c.cheer = true; playSe('cheer', { inTune: true, echo: 0.25 }); playSe('twinkle', { inTune: true }); }
   mine.pile.forEach((o, i) => {
-    const k = ss((c.t - 0.9 - (i % 12) * 0.06) / 1.4), a = i * 2.4 + c.t * 0.9, R = 2.6 + (i % 5) * 0.75;
-    o.mesh.position.lerpVectors(o.to, new THREE.Vector3(Math.cos(a) * R, 6.2 + Math.sin(c.t * 1.3 + i) * 0.5 + (i % 4 - 1.5) * 0.7, wallZ + Math.sin(a) * R * 0.7), k);
+    const k = ss((c.t - 0.9 - (i % 12) * 0.06) / 1.4), a = i * 2.4 + c.t * 0.9, R = 4.8 + (i % 5) * 0.6;
+    o.mesh.position.lerpVectors(o.to, new THREE.Vector3(Math.cos(a) * R, 6.4 + Math.sin(c.t * 1.3 + i) * 0.5 + (i % 4 - 1.5) * 0.7, wallZ + Math.sin(a) * R * 0.7), k);
     o.mesh.rotation.y = c.t * 2 * k + i;
   });
   const g = ss((c.t - 1) / 1.6);
@@ -5156,10 +6613,10 @@ function updateClearMine(dt) {
     showClearScreen();
   }
   const e = ss(c.t / 1.1);
-  camera.position.set(9, 5.5, wallZ + 17);
-  camera.lookAt(c.camLook.x, 5.2, wallZ - 4);
+  camera.position.set(9, 5.5, wallZ - 17);
+  camera.lookAt(c.camLook.x, 5.2, wallZ + 4);
   camera.quaternion.slerpQuaternions(c.quat, camera.quaternion.clone(), e);
-  camera.position.lerpVectors(c.camFrom, new THREE.Vector3(9, 5.5, wallZ + 17), e);
+  camera.position.lerpVectors(c.camFrom, new THREE.Vector3(9, 5.5, wallZ - 17), e);
   camera.fov = THREE.MathUtils.lerp(c.fov, 62, e);
   camera.updateProjectionMatrix();
   updateDebris(dt);
@@ -5682,7 +7139,7 @@ function showClearScreen() {
   playSe('clear');
   const rows = CONFIG.mine ? [
     ['集めた資源', mine.got, 0, '個'],
-    ['入れたクレジット', placedCount, 0, '枚'],
+    ['空中で壊した隕石', stats.parry, 0, '個'],
     ['叫びすぎて気絶', stats.faint, 0, '回'],
     ['変身', stats.transform, 0, '回'],
   ] : [
@@ -6276,12 +7733,14 @@ function wholeDeckView() {
   const cam = new THREE.PerspectiveCamera(CONFIG.topFov, innerWidth / innerHeight, 0.1, 500), v = new THREE.Vector3();
   const low = -1 + 2 * Math.min(0.25, 115 / innerHeight), side = CONFIG.sideCam, high = side ? 1 - 100 / innerHeight : 0.97, dir = side ? new THREE.Vector3(11, 18, 0).normalize() : new THREE.Vector3(0, 18, 11).normalize();
   const corners = [-1, 1].flatMap(s => [[s * (HALF_W + 0.5), 0, NEAR_Z], [s * (HALF_W + 0.5), side ? 3 : 1.5, -HALF_D]]);
-  for (let dist = 20; dist < 120; dist += 0.5) for (let z = 8; z > -14; z -= 0.5) { // 近い所から順に試して、最初に全部収まった所にする
-    const look = side ? new THREE.Vector3(z + 3, 0, (NEAR_Z - HALF_D) / 2) : new THREE.Vector3(0, 0, z);
+  const top = device.position.clone().setY(device.position.y + LID_Y + 1), back = device.position.clone().setZ(device.position.z + GLOBE_R).setY(device.position.y + GLOBE_Y); // ステージ3は、船の背中のマシーンも画面に入れる
+  const seen = p => { v.copy(p).project(cam); return v.x > -0.98 && v.y < 0.87; };
+  for (let dist = 20; dist < 120; dist += 0.5) for (let z = 8; z > -14; z -= 0.5) for (let mid = (NEAR_Z - HALF_D) / 2; mid < (side ? 4 : -2.9); mid += 0.5) { // 近い所から順に試して、最初に全部収まった所にする
+    const look = side ? new THREE.Vector3(z + 3, 0, mid) : new THREE.Vector3(0, 0, z);
     cam.position.copy(look).addScaledVector(dir, dist);
     cam.lookAt(look);
     cam.updateMatrixWorld();
-    if (corners.every(c => { v.set(...c).project(cam); return Math.abs(v.x) < 0.97 && v.y > low && v.y < high; }))
+    if (corners.every(c => { v.set(...c).project(cam); return Math.abs(v.x) < 0.97 && v.y > low && v.y < high; }) && (!side || (seen(top) && seen(back))))
       return deckView = { w: innerWidth, h: innerHeight, pos: cam.position.clone(), look };
   }
   return deckView = { w: innerWidth, h: innerHeight, pos: new THREE.Vector3(0, 60, 34), look: new THREE.Vector3(0, 0, -3) };
@@ -6296,7 +7755,7 @@ function update(dt) {
   updateSecretHold(dt);
   if (secret.scene) return; // 裏技の演出が始まった
   const frozen = secret.hold > 0 || secret.open; // 裏技の長押し中と、ハッチが出たあとは時間が止まる
-  if (!tutorial) { if (!frozen) timeLeft = Math.max(0, timeLeft - dt); } // チュートリアル中は時間が止まる
+  if (!tutorial) { if (!frozen && !CONFIG.boss) timeLeft = Math.max(0, timeLeft - dt); } // チュートリアル中は時間が止まる
   else updateTutorial(dt);
   const progress = 1 - timeLeft / CONFIG.timeLimit; // 0 → 1
   meteor.position.lerpVectors(METEOR_START, METEOR_END, progress);
@@ -6313,7 +7772,7 @@ function update(dt) {
   const timeText = Math.max(0, timeLeft).toFixed(1); // リザルトと同じ、小数点以下1けた
   if (timerEl.textContent !== timeText) timerEl.textContent = timeText; // 数字が変わった時だけ書き換える
   timerEl.classList.toggle('hurry', timeLeft <= CONFIG.hurryTime);
-  if (CONFIG.mine && timeLeft <= 0 && placedCount >= wallSlots.length) { startClear(); return; } // ステージ3：装置が安定していれば、時間いっぱいでクリア
+  if (CONFIG.mine && timeLeft <= 0 && mine.got >= CONFIG.mineQuota) { startClear(); return; } // ステージ3：ノルマに届いていれば、時間いっぱいでクリア
   if (timeLeft <= 0 || (CONFIG.hull && hull <= 0)) { startEnding(); return; } // 時間切れか、船の耐久値が0 → ゲームオーバー演出へ
 
   // --- アイテム効果の残り時間
@@ -6326,7 +7785,8 @@ function update(dt) {
   updateCancel(dt); // R 長押しで変身をやめる
 
   // --- 赤い線を越えて予定地に近づきすぎたら吹っ飛ぶ（手前 = +z へ）
-  if (!ragdoll && player.position.z < BLAST_LINE_Z && buffs.speed > 0) {
+  if (CONFIG.mine || CONFIG.boss) { /* ステージ3と最終ステージには、赤い線がない */ }
+  else if (!ragdoll && player.position.z < BLAST_LINE_Z && buffs.speed > 0) {
     player.position.z = BLAST_LINE_Z; // モアイは重いので吹っ飛ばない。線の手前でピタッと止まるだけ
   } else if (!ragdoll && player.position.z < BLAST_LINE_Z) {
     const dir = new THREE.Vector3((Math.random() - 0.5) * 0.3, 0, 1);
@@ -6334,14 +7794,15 @@ function update(dt) {
     launchPlayer(dir, CONFIG.blastPower, CONFIG.blastUp, CONFIG.getUpTime);
   }
 
-  // --- 叫ぶ（F 長押し）：立ち止まって叫ぶ。前方のドームに入った小隕石が割れる。
+  // --- 叫ぶ（C 長押し）：立ち止まって叫ぶ。前方のドームに入った小隕石が割れる。
   //     板を持ったままでもOK。狙い中なら狙いをやめる。吹っ飛んで空中にいる間・気絶中・ゴリラ以外に変身中はできない。
   //     叫ぶほど喉痛すぎゲージが溜まってドームが広がるが、満タンになると気絶する。
   const inAir = ragdoll && ragdoll.lying === 0;
-  if (!down('KeyF')) needRelease = false;
-  calming = !inAir && !fainted && !needRelease && down('KeyF') && !(buffs.speed > 0 || buffs.aim > 0)
-    && !tutBeforeShout(); // チュートリアルでは、小隕石を壊す練習が始まるまで叫べない
+  if (!down('KeyC')) needRelease = false;
+  calming = !inAir && !fainted && !needRelease && down('KeyC') && !(buffs.speed > 0 || buffs.aim > 0)
+    && !bossNoShout() && !tutBeforeShout(); // チュートリアルでは、小隕石を壊す練習が始まるまで叫べない
   if (calming && aiming) stopAiming();
+  if (calming && CONFIG.mine) { facing.set(0, 0, -1); player.rotation.y = 0; } // ステージ3：隕石は前からしか来ないので、叫ぶ時はいつも機首の方を向く
 
   // --- 喉痛すぎゲージ：叫ぶと溜まる。叫んでいない間は減り続ける
   if (buffs.gorilla > 0) urge = 0; // ゴリラの喉は痛くならない（失神もしない）
@@ -6367,7 +7828,7 @@ function update(dt) {
   loopSe('quake', quake > 0, quake / CONFIG.quakeEnd);
   // 変身中は喉痛すぎゲージを隠して、代わりに右の縦ゲージで変身の残り時間を見せる
   const buffLeft = Math.max(buffs.speed, buffs.aim, buffs.gorilla);
-  document.getElementById('urge').style.visibility = buffLeft > 0 || tutBeforeShout() ? 'hidden' : '';
+  document.getElementById('urge').style.visibility = buffLeft > 0 || bossNoShout() || tutBeforeShout() ? 'hidden' : '';
   const bg = document.getElementById('buffGauge');
   bg.style.display = buffLeft > 0 ? 'block' : 'none';
   bg.classList.toggle('low', buffLeft > 0 && buffLeft < 2.5);
@@ -6389,7 +7850,8 @@ function update(dt) {
   }
 
   // --- 移動（狙っている間・吹っ飛び中・叫び中・気絶中は動けない）
-  if (ragdoll) {
+  if (ragdoll?.boss) { /* クジラに飲み込まれている。動きは updateSwallow */ }
+  else if (ragdoll) {
     updateRagdoll(dt);
   } else if (aiming && buffs.aim > 0) {
     // ピッチングマシン：回らずに、予定地の真ん中を自動で狙って、少し溜めてから自動で発射
@@ -6445,6 +7907,7 @@ function update(dt) {
       (down('KeyS', 'ArrowDown') ? 1 : 0) - (down('KeyW', 'ArrowUp') ? 1 : 0)
     );
     if (CONFIG.sideCam) move.set(move.z, 0, -move.x); // 船の横から見ている時は、W が画面の奥、D が装置の方
+    if (boss && boss.front > 0.5) move.set(-move.z * boss.side, 0, move.x * boss.side); // クジラの口を正面に見ている時は、W が口の方、S がカメラの方
     if (move.lengthSq() > 0) {
       move.normalize();
       facing.copy(move);
@@ -6465,7 +7928,7 @@ function update(dt) {
   updateFaint(dt);
   updateForm(dt);
   player.position.x = THREE.MathUtils.clamp(player.position.x, -HALF_W + 0.5, HALF_W - 0.5);
-  player.position.z = THREE.MathUtils.clamp(player.position.z, -HALF_D + 0.5, NEAR_Z - 0.5);
+  player.position.z = THREE.MathUtils.clamp(player.position.z, -HALF_D + 0.5, BACK_Z - 0.5);
   // 叫ぶほど顔が真っ赤になり、気絶すると青ざめる
   if (fainted) skinMat.color.set(0xa9bccb);
   else skinMat.color.set(SKIN_COLOR).lerp(SHOUT_HOT, (urge / 100) ** 2 * 0.8);
@@ -6478,6 +7941,7 @@ function update(dt) {
   updateItems(dt);
   updatePads(dt);
   updateMine(dt);
+  updateBoss(dt);
   updateDebris(dt);
   updateRings(dt);
   updateFollower();
@@ -6590,8 +8054,7 @@ function update(dt) {
         const step = [0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, rolls.filter(x => x.state === 'wall').length - 1)];
         playSe('praise', { rate: 2 ** (step / 12), delay: 0.1, inTune: true });
         shake = Math.max(shake, 0.2);
-        if (CONFIG.mine) { drawMine(); if (placedCount >= wallSlots.length) stabilize(); } // ステージ3：全部そろうと、装置が安定する
-        else if (placedCount >= wallSlots.length) startClear(); // 壁完成 → クリア演出へ
+        if (placedCount >= wallSlots.length) startClear(); // 壁完成 → クリア演出へ
       }
     }
   }
@@ -6616,7 +8079,7 @@ function update(dt) {
   // 見下ろし：主人公の斜め上から
   const topPos = new THREE.Vector3(player.position.x, 18, player.position.z + 9);
   const topLook = new THREE.Vector3(player.position.x, 0, player.position.z - 2);
-  if (CONFIG.wideCam) { const d = wholeDeckView(); topPos.copy(d.pos); topLook.copy(d.look); }
+  if (CONFIG.wideCam) { const d = wholeDeckView(); topPos.copy(d.pos); topLook.copy(d.look); if (boss) bossCamera(topPos, topLook); }
 
   // 投げ視点：主人公の肩越しから、的（空・隕石の方向）を見上げる
   // （投げるときは必ず正面を向くので、カメラはいつも奥＝隕石の方を見る）
@@ -6632,7 +8095,7 @@ function update(dt) {
 
   camera.position.lerpVectors(topPos, aimPos, b);
   const camTarget = new THREE.Vector3().lerpVectors(topLook, aimLook, b);
-  const fov = THREE.MathUtils.lerp(CONFIG.topFov, CONFIG.aimFov, b);
+  const fov = THREE.MathUtils.lerp(boss ? THREE.MathUtils.lerp(CONFIG.topFov, BOSS_CAM.fov, smooth01(boss.front)) : CONFIG.topFov, CONFIG.aimFov, b);
   if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   if (tutorial) applyTutorialZoom(camTarget);
 
@@ -6674,11 +8137,12 @@ function update(dt) {
 
   document.getElementById('urgeFill').style.clipPath = `inset(0 ${100 - urge}% 0 0)`;
   document.getElementById('urgeDanger').style.width = (100 - CONFIG.urgeWarn) + '%';
+  document.getElementById('urgeFace').style.left = (100 + CONFIG.urgeWarn) / 2 + '%'; // 赤い所の真ん中
   const warn = !fainted && urge > CONFIG.urgeWarn;
   document.getElementById('urge').classList.toggle('warn', warn);
   document.getElementById('urge').classList.toggle('faint', fainted);
   document.getElementById('urgeLabel').textContent =
-    fainted ? '叫びすぎて気絶中…' : warn ? '喉が限界！！もう叫ぶな！！' : CONFIG.urgeName;
+    fainted ? '叫びすぎて気絶中…' : warn ? '喉が限界！！もう叫ぶな！！' : ''; // ふだんは文字なし（赤い所の顔が目じるし）
   // キャラの右横に操作キーを薄く出す（投げ視点・吹っ飛び中・叫び中は邪魔なので隠す）
   const hint = document.getElementById('keyHint');
   const showHint = !aiming && !watching && !finalCam && !ragdoll && !fainted && !calming && b < 0.05;
@@ -6688,7 +8152,7 @@ function update(dt) {
     const hp = player.position.clone().setY(1).project(camera);
     hint.style.left = ((hp.x + 1) / 2 * innerWidth + 48) + 'px';
     hint.style.top = ((1 - hp.y) / 2 * innerHeight - 34) + 'px';
-    hint.classList.toggle('no-shout', buffs.speed > 0 || buffs.aim > 0);
+    hint.classList.toggle('no-shout', buffs.speed > 0 || buffs.aim > 0 || bossNoShout());
   }
 }
 
@@ -6715,7 +8179,8 @@ window.game = {
   stopSmalls: () => { smallTimer = 1e9; },  // 小隕石を止める
   tutStep: s => setTutStep(s),              // 例：game.tutStep('grab') でチュートリアルのその場面へ飛ぶ
   secret, // 裏技の進み具合
-  mine, dropCredit: () => dropCredit(player.position.clone()), pads, spaceStart: () => down('Space'), isHeld: () => !!held, isAiming: () => aiming, reticle, timeLeft: () => timeLeft, isFree: () => !ragdoll && !fainted && !henshin, // ステージ3の確認用
+  boss: () => boss, junks, swallow, SW, BOSS_CAM, BOSS_SUCK, BOSS_BEAM, bossPhase,
+  mine, ores, dropOres, pads, spaceStart: () => down('Space'), isHeld: () => !!held, isAiming: () => aiming, reticle, timeLeft: () => timeLeft, isFree: () => !ragdoll && !fainted && !henshin, // ステージ3の確認用
   applyStage, hullInfo: () => ({ stageNo, hull, size: CONFIG.smallSize }),
   bgm, se, playSe, // 例：game.playSe('fit') で音を試し聞き
   titleCam: a => { titleCamAngle = a; }, titleStep: () => titleStep, isStarted: () => started,
@@ -6731,13 +8196,13 @@ function updateTitleCamera(dt) {
 
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (!menuOpen) { earth.rotation.y += dt * 0.015; if (shipBroken) updateEngineSmoke(dt); } // 地球はゆっくり回る
+  if (!menuOpen) { earth.rotation.y += dt * 0.015; if (shipBroken) updateEngineSmoke(dt); updateStreaks(dt); } // 地球はゆっくり回る
   if (!started) updateTitleCamera(dt);        // タイトル画面中はゲームを止めておく
   else if (menuOpen) { /* メニュー中は止めておく */ }
   else if (henshin) updateHenshin(dt);        // 変身のカットイン中は、ゲームを止めて主人公だけ動かす
   else if (secret.scene && hitstop <= 0) updateSecretScene(dt); // 裏技の演出中
   else if (hitstop > 0) hitstop -= dt;        // ヒットストップ中は時間を止める（描画だけする）
-  else if (ending) { if (!gameOver) { updateEnding(dt); animateThrower(dt); } } // ゲームオーバー演出中（クラッシュ後は固まる）
+  else if (ending) { if (!gameOver || ending.alive) { updateEnding(dt); animateThrower(dt); } } // ゲームオーバー演出中（クラッシュ後は固まる）
   else if (clearing) { (CONFIG.mine ? updateClearMine : CONFIG.jet ? updateClearJet : updateClear)(dt); animateThrower(dt); }                    // クリア演出中
   else if (opening) { update(0); updateOpening(dt); } // 開始の演出
   else if (countdown > 0) { updateCountdown(dt); update(0); } // 3・2・1 の間は時間を止めて画面だけ作る
