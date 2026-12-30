@@ -6098,7 +6098,7 @@ function placeRoll(r) {
 // BGM（Web Audio を使う。曲の終わりと頭がすき間なくつながってループする）
 // =====================================================
 // 全体の音量（0〜100）。Esc のメニューのつまみで変える。次に遊ぶ時のためにブラウザに覚えさせておく
-const DEFAULT_VOLUME = 25; // 初めて遊ぶ人の音量
+const DEFAULT_VOLUME = 50; // 初めて遊ぶ人の音量（2026-12-30：25 だと2乗して 0.06 倍になり、ほぼ聞こえなかったので 50（0.25 倍、4倍の大きさ）に）
 let masterVolume = DEFAULT_VOLUME;
 try { masterVolume = Math.min(100, Math.max(0, Number(localStorage.getItem('masterVolume') ?? DEFAULT_VOLUME) || 0)); } catch { /* 覚えられない設定のブラウザでは毎回 DEFAULT_VOLUME から */ }
 const masterGain = () => (masterVolume / 100) ** 2; // 2乗すると、つまみの動きと耳で感じる大きさが近くなる
